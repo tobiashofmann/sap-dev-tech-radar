@@ -7,6 +7,13 @@
       "sourceType": "github",
       "skillPath": "skills/action-canvas/SKILL.md",
       "computedHash": "fa21dacd0723433ba55dd4d250debe44d746f005478a197a2f0ecc7b2c810160"
+    },
+    "risk-impact": {
+      "source": "tobiashofmann/risk-impact",
+      "commit": "d72bd21fedff5bdb8c291941c198af37b441def9",
+      "sourceType": "github",
+      "skillPath": "skills/risk-impact/SKILL.md",
+      "computedHash": "39ec437626238ddd6258ba6a0745bb0ca72757533ed954e29c726217d7dca45c"
     }
   }
 }
