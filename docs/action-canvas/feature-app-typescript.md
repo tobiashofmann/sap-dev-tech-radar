@@ -1,6 +1,6 @@
 # Rewrite the Vue app and the conversion pipeline of the tech radar in TypeScript
 
-<!-- canvas-meta: branch=feature/app-typescript; lang=en; phase=plan; created=2026-11-30; updated=2026-11-30 -->
+<!-- canvas-meta: branch=feature/app-typescript; lang=en; phase=ongoing; created=2026-11-30; updated=2026-11-30 -->
 
 ![Action Canvas](feature-app-typescript.svg)
 
@@ -21,7 +21,7 @@
 ## Added Value
 - Type errors fail the build and CI instead of reaching the website.
 - The data shape written by the pipeline and read by the app is defined once.
-- The app gets its first automated tests.
+- The app gets its first automated tests (28).
 
 ## Stakeholders
 - Involved: repository owner (reviews, merges, tags releases)
@@ -29,8 +29,8 @@
 
 ## IT
 - Node.js 24 built-in type stripping runs the pipeline without a build step
-- TypeScript, `vue-tsc`, Vite 8, Vue 3 in `app/`
-- `node:test` with `c8` (pipeline), Vitest (app)
+- TypeScript 6.0, `vue-tsc`, Vite 8, Vue 3 in `app/`
+- `node:test` with `c8` (pipeline), Vitest with jsdom (app)
 - GitHub Actions `ci.yml` and `techradar.yml`; TypeDoc replaces JSDoc
 
 ## Critical Success Factors
@@ -47,14 +47,16 @@
 - Time Horizon: 1/5 – one working session plus review
 - Complexity: 3/5 – about 20 source and test files, new tool chain
 - Cost: 1/5 – no licenses or infrastructure
-- Risk: 2/5 – behaviour compared against a baseline; first deploy unproven
+- Risk: 2/5 – outputs match the baseline; CI and first deploy unproven
 
 ## Required Activities for Implementation
-- [ ] Set up TypeScript tool chain; convert pipeline and tests — AI — next step
-- [ ] Convert the Vue app and type-check it in the build — AI — next step
-- [ ] Add app tests; update CI, QA reports and documentation — AI — next step
+- [x] Set up TypeScript tool chain; convert pipeline and tests — AI — next step
+- [x] Convert the Vue app and type-check it in the build — AI — next step
+- [x] Add app tests; update CI, QA reports and documentation — AI — next step
+- [x] Compare generated files and rendered pages with the old version — AI — before merging
 - [ ] Review the changes and check CI on the pull request — Requester — before merging
 - [ ] Check the first Pages deploy after the next release — Requester — before go-live
 
 ## Open Points
+- `RadarPage.vue` has no automated test yet; add one or browser tests later?
 - `mcp/src/types.ts` still mirrors the data shape by hand; should it use the shared types later?
