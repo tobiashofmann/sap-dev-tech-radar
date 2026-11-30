@@ -1,6 +1,6 @@
 # Rewrite the Vue app and the conversion pipeline of the tech radar in TypeScript
 
-<!-- canvas-meta: branch=feature/app-typescript; lang=en; phase=ongoing; created=2026-11-30; updated=2026-11-30 -->
+<!-- canvas-meta: branch=feature/app-typescript; lang=en; phase=final; created=2026-11-30; updated=2026-11-30 -->
 
 ![Action Canvas](feature-app-typescript.svg)
 
@@ -31,7 +31,7 @@
 - Node.js 24 built-in type stripping runs the pipeline without a build step
 - TypeScript 6.0, `vue-tsc`, Vite 8, Vue 3 in `app/`
 - `node:test` with `c8` (pipeline), Vitest with jsdom and Playwright (app)
-- GitHub Actions `ci.yml` and `techradar.yml`; TypeDoc replaces JSDoc
+- GitHub Actions `ci.yml` and `techradar.yml` (both run the browser tests); TypeDoc replaces JSDoc
 
 ## Critical Success Factors
 - Generated files and rendered pages are identical to the JavaScript version.
@@ -39,7 +39,7 @@
 - All tools support the chosen TypeScript version (TypeScript 7 is not yet supported by all).
 
 ## Resources
-- Staff: AI implementation, about 0.5 person-days for owner review (Assumption)
+- Staff: AI implementation, about 0.5 person-days for owner review
 - Costs: none (open-source packages, GitHub-hosted runners)
 - Access: repository write access; npm registry
 
@@ -56,8 +56,7 @@
 - [x] Compare generated files and rendered pages with the old version — AI — before merging
 - [x] Add radar page and browser tests; run them in CI — AI — next step
 - [x] Use the shared types in `mcp/` and build it in CI — AI — next step
+- [x] Run the browser tests in the deploy workflow too — AI — before merging
 - [ ] Review the changes and check CI on the pull request — Requester — before merging
 - [ ] Check the first Pages deploy after the next release — Requester — before go-live
 
-## Open Points
-- Should the browser tests also gate the Pages deploy (they run in CI only)?
