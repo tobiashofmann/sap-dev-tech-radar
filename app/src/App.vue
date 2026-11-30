@@ -82,6 +82,9 @@ function qaUrl(path) {
 
 const faviconUrl = basePath + 'favicon.svg'
 
+// from the repo root's package.json, injected by vite.config.js's `define`
+const appVersion = __APP_VERSION__
+
 // Deep linking: <base>details/<id> (id = the technology's TOML filename,
 // already unique and URL-safe per CONTRIBUTING.md's naming rule - no need to
 // use config.label, which can contain spaces and isn't pipeline-enforced
@@ -382,8 +385,9 @@ function openDeprecated() {
         <span class="info-header-title">About SAP Development Tech Radar</span>
       </div>
       <div class="info-section">
-        <div class="info-label">Version</div>
         <div class="info-grid">
+          <span class="info-label">Version</span>
+          <span><b>{{ appVersion }}</b></span>
           <span class="info-label">Release</span>
           <span><b>{{ releaseData ? releaseData.date : '...' }}</b></span>
           <span class="info-label">Source code</span>

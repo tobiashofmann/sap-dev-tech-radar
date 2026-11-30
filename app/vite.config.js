@@ -6,6 +6,10 @@ import { defineConfig } from 'vite'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
+// The project's version is maintained in the repo root's package.json (this
+// app's own package.json is not versioned) - shown in the info dialog.
+const { version: appVersion } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8'))
+
 // Dev-only: serves the sibling repo's generated radar/*.json files at fixed
 // dev URLs, so `npm run dev` behaves like the production build (where this
 // app's own compiled output and those files sit next to each other,
@@ -113,6 +117,10 @@ function basePath() {
 // https://vite.dev/config/
 export default defineConfig({
   base: basePath(),
+  // replaced at build (and dev) time, so package.json itself isn't bundled
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion)
+  },
   plugins: [
     stripDocsBlocks(),
     vue({
