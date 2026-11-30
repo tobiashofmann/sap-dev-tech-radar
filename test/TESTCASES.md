@@ -11,7 +11,8 @@ what's still missing.
   free of filesystem side effects, that translate TOML data into the legacy D3 config, the
   generated detail pages, and the Vue app JSON (`radar/data.json`); and, for `index.ts`
   itself, an end-to-end run against a fixture `definitions/` directory in an isolated temp
-  repo, verifying the actual files it writes.
+  repo, verifying the actual files it writes. `clean.ts` is run the same way against
+  fixture directories.
 - The **Vue app** under `app/`: unit tests of its modules, component tests of its pages, and
   browser tests of the built app.
 
@@ -52,6 +53,7 @@ what's still missing.
 | Convert TOML | index.ts | End-to-end run (`node index.ts` against fixture `definitions/`, checking the generated artifacts `old/config.json`, `old/html/*.html`, `old/deprecated.html`, `radar/data.json`) | `index.test.ts` — "index.ts: end-to-end run against a fixture definitions/ directory" | ✅ present |
 | Convert TOML | index.ts | Failing run: invalid definitions (bad ring, unknown `related` id, malformed `since`, unparsable TOML, missing `[config]`) exit non-zero, report every problem, and write no `radar/data.json`/`old/config.json`/`old/html/` | `index.test.ts` — "index.ts: invalid definitions fail the run before anything is written" | ✅ present |
 | Convert TOML | publish-old.ts | Copies `old/` to `radar/old/` (fresh copy, stale files from an earlier copy removed); non-zero exit when `old/index.html` is missing | `index.test.ts` — "publish-old.ts: copies the legacy site to radar/old/" | ✅ present |
+| Delete generated artifacts | clean.ts | `npm run clean`: removes every generated path and nothing else, succeeds when there is nothing to delete, refuses to run outside the repo root | `clean.test.ts` — "clean.ts: deletes the generated artifacts" | ✅ present |
 | Build history info | history.ts | `normalizeCase()` | `history.test.ts` — "normalizeCase()" | ✅ present |
 | Build history info | history.ts | `normalizeParsedConfig()` | `history.test.ts` — "normalizeParsedConfig()" | ✅ present |
 | Build history info | history.ts | `validateForwardOnly()` | `history.test.ts` — "validateForwardOnly()" | ✅ present |
