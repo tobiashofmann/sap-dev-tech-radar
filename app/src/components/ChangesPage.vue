@@ -266,7 +266,7 @@ const filteredItems = computed(() => {
                   <RingPill :ring="i.currentRing" />
                 </span>
               </td>
-              <!-- v-html, not {{ }}: reason may contain <br> line breaks (see sanitize.js) -->
+              <!-- v-html, not {{ }}: reason may contain <br> line breaks (see sanitize.ts) -->
               <td v-html="sanitizeHtml(i.reason)"></td>
             </tr>
             <tr v-if="!filteredItems.length">

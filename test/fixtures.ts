@@ -146,7 +146,7 @@ const REF_DEPRECATED: Fixture = {
 // (ADOPT/USE/HOLD/STOP), plus the DEPRECATED reference
 const FIXTURES = [REF_UI_ADOPT, REF_TECHNOLOGY_USE, REF_TOOLS_HOLD, REF_FRAMEWORKS_STOP, REF_DEPRECATED];
 
-// lookup matching what index.js builds for `related`-id resolution
+// lookup matching what index.ts builds for `related`-id resolution
 const entryByFilename: Record<string, EntrySummary> = {};
 FIXTURES.forEach(({ filename, data }) => {
   entryByFilename[filename] = {

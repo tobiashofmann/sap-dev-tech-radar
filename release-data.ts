@@ -172,11 +172,11 @@ function writeReleaseData(entries: SourceEntry[], entryByFilename: EntryLookup, 
  * Vue app can render a past release with its existing components
  * unchanged, once wired up to fetch it. Reads each technology exactly as
  * it existed in definitions/**\/*.toml at that tag (via the same
- * git-show helpers history.js uses for its own config.json archive), so
+ * git-show helpers history.ts uses for its own config.json archive), so
  * nothing here is hand-authored.
  *
  * A release's file is written once and never rewritten on later runs -
- * "once released, no change" (matches history.js's config.json
+ * "once released, no change" (matches history.ts's config.json
  * archiving) - so this is safe/cheap to call on every `npm run conv`.
  */
 function deriveAndArchiveReleaseData(): void {
@@ -206,7 +206,7 @@ function deriveAndArchiveReleaseData(): void {
       }
       const filename = path.basename(relPath, '.toml');
       try {
-        // normalize ring/quadrant casing defensively (history.js's shared
+        // normalize ring/quadrant casing defensively (history.ts's shared
         // helper) - a historical typo (e.g. a past commit had "Adopt"
         // instead of "ADOPT", or "frameworks" instead of "Frameworks",
         // since fixed on main) shouldn't break case-sensitive lookups
@@ -268,7 +268,7 @@ function deriveAndArchiveReleaseData(): void {
   });
 
   // own copy of the version list, alongside this directory's data.json
-  // files - old/releases/manifest.json (history.js's) now lives in a
+  // files - old/releases/manifest.json (history.ts's) now lives in a
   // separate tree, so radar/ needs its own for the release selector to
   // fetch without reaching outside radar/
   fs.writeFileSync(`${RELEASES_DIR}/manifest.json`, JSON.stringify(tags.map((t) => t.version)));

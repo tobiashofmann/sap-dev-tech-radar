@@ -1,5 +1,6 @@
-# Workflow for testing SAP Development Tech Radar: lint, unit tests, the
-# definitions/**/*.toml -> JSON/HTML conversion, and the Vue app build.
+# Workflow for testing SAP Development Tech Radar: lint, type check, unit
+# tests, the definitions/**/*.toml -> JSON/HTML conversion, and the Vue app
+# tests and build (the build type-checks the app).
 # This is a check only - it never deploys anything (see techradar.yml for
 # the GitHub Pages deploy, which only runs on a published release).
 name: Test SAP Development Tech Radar
@@ -17,7 +18,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # history.js derives release history from git tags and reads
+          # history.ts derives release history from git tags and reads
           # definitions/**/*.toml as it existed at each tag (git show/git
           # ls-tree) - it needs the full history and all tags, not a
           # shallow clone, for both the conversion and its own tests to
@@ -36,6 +37,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Type check
+        run: npm run typecheck
+
       - name: Test
         run: npm test
 
@@ -51,6 +55,10 @@ jobs:
 
       - name: Install app dependencies
         run: npm ci
+        working-directory: ./app
+
+      - name: Test Vue app
+        run: npm test
         working-directory: ./app
 
       - name: Build Vue app

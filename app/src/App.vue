@@ -55,7 +55,7 @@ function selectTab(t: string) {
 }
 
 // The absolute path this app is served under ("/" in dev and for a local
-// preview, "/<repository>/" on GitHub Pages - see vite.config.js's `base`).
+// preview, "/<repository>/" on GitHub Pages - see vite.config.ts's `base`).
 // Every route, data fetch and static file URL below is built from it,
 // never as a "./"-relative URL: the address bar changes with the view
 // (pushState to <base>details/<id> etc.), and a relative URL would then
@@ -64,8 +64,8 @@ const basePath = import.meta.env.BASE_URL
 
 // radar/data.json and radar/releases/** live right next to this app's own
 // build output once deployed (both land directly under radar/, see
-// vite.config.js's outDir); in dev they're served by the small middleware
-// in vite.config.js instead (which serves the manifest under its own
+// vite.config.ts's outDir); in dev they're served by the small middleware
+// in vite.config.ts instead (which serves the manifest under its own
 // fixed dev URL).
 const dataUrl = basePath + 'data.json'
 const manifestUrl = import.meta.env.DEV ? '/releases-manifest.json' : basePath + 'releases/manifest.json'
@@ -85,7 +85,7 @@ function qaUrl(path: string) {
 
 const faviconUrl = basePath + 'favicon.svg'
 
-// from the repo root's package.json, injected by vite.config.js's `define`
+// from the repo root's package.json, injected by vite.config.ts's `define`
 const appVersion = __APP_VERSION__
 
 // Deep linking: <base>details/<id> (id = the technology's TOML filename,
@@ -93,7 +93,7 @@ const appVersion = __APP_VERSION__
 // use config.label, which can contain spaces and isn't pipeline-enforced
 // unique). Pure client-side (History API), no router dependency. Direct hard
 // loads of such a route on GitHub Pages work through the 404.html copy of
-// index.html the build emits (vite.config.js's spaFallback404()).
+// index.html the build emits (vite.config.ts's spaFallback404()).
 const detailPrefix = basePath + 'details/'
 const privacyPath = basePath + 'privacy'
 const aboutPath = basePath + 'about'

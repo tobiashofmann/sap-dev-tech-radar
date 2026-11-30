@@ -211,7 +211,7 @@ const positionOnRadar = computed(() => {
         <ui5-card class="what-to-do-card" :style="whatToDoStyle">
           <ui5-card-header slot="header" title-text="What to do"></ui5-card-header>
           <div class="card-body">
-            <!-- v-html, not {{ }}: reason/recommendation may contain <br> line breaks (see sanitize.js) -->
+            <!-- v-html, not {{ }}: reason/recommendation may contain <br> line breaks (see sanitize.ts) -->
             <p class="recommendation" v-html="sanitizeHtml(entry.recommendation)"></p>
             <p v-if="entry.reason !== entry.recommendation || voteLink" class="meta-line">
               <template v-if="entry.reason !== entry.recommendation">Reason: <span v-html="sanitizeHtml(entry.reason)"></span></template>

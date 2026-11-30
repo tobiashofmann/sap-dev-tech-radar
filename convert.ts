@@ -30,7 +30,7 @@ const VALID_QUADRANTS: readonly string[] = ["Tools", "Frameworks", "UI", "Techno
 
 // Tags a [page] text (description, reason, recommendation) may use on the
 // generated legacy pages - attribute-less formatting only. Mirrors the
-// app's allow-list (app/src/sanitize.js) except for <a>: a link needs an
+// app's allow-list (app/src/sanitize.ts) except for <a>: a link needs an
 // attribute, and nothing with attributes is let through here; references
 // belong in [links] instead.
 const RICH_TEXT_TAGS = ["br", "b", "i", "em", "strong", "ul", "ol", "li"];
@@ -40,7 +40,7 @@ const RICH_TEXT_TAG_PATTERN = new RegExp(`&lt;(/?)(${RICH_TEXT_TAGS.join("|")})\
  * Escapes a value for use as HTML text or inside a quoted HTML attribute.
  * definitions/**\/*.toml content is reviewed, but that review is a content
  * check, not a security review - and the generated pages are published on
- * the same origin as the Vue app (radar/old/, see publish-old.js), so
+ * the same origin as the Vue app (radar/old/, see publish-old.ts), so
  * nothing from a TOML file may reach them as markup unchecked.
  * An already-written character reference (&amp;, &#39;, ...) is kept as it
  * is rather than escaped a second time.
@@ -70,7 +70,7 @@ function renderRichText(value: unknown): string {
  * tables exist, ring/quadrant are one of the exact allowed values, a
  * DEPRECATED entry carries a well-formed `since`, and every [links]
  * value is an http(s) URL. Pure (no I/O, no module
- * state), so index.js can run it over every entry up front - before any
+ * state), so index.ts can run it over every entry up front - before any
  * output file is written, for the legacy site and the Vue app's
  * radar/data.json alike - and createCONFIG() still calls it itself.
  * Only the rules above are checked - the remaining fields of

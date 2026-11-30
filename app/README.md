@@ -1,13 +1,14 @@
 # SDTR front end
 
-The radar's web app: Vue 3 + Vite, with native UI5 Web Components (Fiori
+The radar's web app: Vue 3 + TypeScript + Vite, with native UI5 Web Components (Fiori
 Horizon theme, built in by default) and D3 for the radar chart. See
 [design/DESIGN.md](../design/DESIGN.md) for the screens it implements.
 
 It contains the Radar, Detail, Deprecated, Changes, About and Privacy Policy
 pages, plus a release selector to view an archived release. `src/App.vue` is
 the root component (routing, data loading, header), the pages live in
-`src/components/`.
+`src/components/`. The types of the radar data are shared with the
+conversion pipeline in [types.ts](../types.ts).
 
 ## Requirements
 
@@ -23,10 +24,12 @@ the root component (routing, data loading, header), the pages live in
 Run these inside `app/`:
 
 ```sh
-npm run dev      # dev server with hot module replacement
-npm run build    # production build -> ../radar (static files)
-npm run preview  # serve the production build in ../radar
-npm run docs     # API docs -> ../radar/qa/jsdoc
+npm run dev       # dev server with hot module replacement
+npm run build     # type check, then production build -> ../radar (static files)
+npm run preview   # serve the production build in ../radar
+npm run typecheck # vue-tsc, without building
+npm test          # Vitest unit and component tests in test/
+npm run docs      # API docs -> ../radar/qa/jsdoc
 ```
 
 In the repo root, `npm run dev` runs the conversion first and then starts the
@@ -36,7 +39,7 @@ preview.
 ## Dev server and preview
 
 The dev server serves the app and the generated JSON files from `../radar/`
-(see `vite.config.js`). It does not serve the legacy site (`radar/old/`) or the
+(see `vite.config.ts`). It does not serve the legacy site (`radar/old/`) or the
 QA reports (`radar/qa/`). Changes to `definitions/` show up after another
 `npm run conv` and a page reload.
 

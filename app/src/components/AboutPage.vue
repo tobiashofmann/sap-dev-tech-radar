@@ -7,7 +7,7 @@ defineEmits([
 ])
 
 // built from the app's base path, not a fixed "/favicon.svg" - on GitHub
-// Pages the app lives under /<repository>/ (see vite.config.js's `base`)
+// Pages the app lives under /<repository>/ (see vite.config.ts's `base`)
 const faviconUrl = import.meta.env.BASE_URL + 'favicon.svg'
 </script>
 

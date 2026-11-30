@@ -64,7 +64,7 @@ function normalizeParsedConfig<T>(parsed: T): T {
 // `git show <tag>:old/config.json` would always come back empty (and, before
 // the old/ vs radar/ split, `radar/config.json` never was either). Instead,
 // every past release's config.json is reconstructed from the definitions/
-// TOML files as they existed at that tag (same mapping convert.js uses for
+// TOML files as they existed at that tag (same mapping convert.ts uses for
 // the current build), which also works retroactively for releases tagged
 // before this history mechanism existed.
 
