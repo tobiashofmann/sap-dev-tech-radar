@@ -135,6 +135,10 @@ export default defineConfig({
     // outDir is outside this project's root) so a build never wipes those
     // JSON siblings - only npm run conv (re)writes them, never this build.
     outDir: '../radar',
-    emptyOutDir: false
+    emptyOutDir: false,
+    // The main chunk (Vue, D3 and the UI5 Web Components) is around 780 kB
+    // minified, above Vite's 500 kB default. Raised to just above that, so
+    // the warning still shows up if the bundle grows noticeably.
+    chunkSizeWarningLimit: 850
   }
 })
