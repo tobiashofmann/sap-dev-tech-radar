@@ -7,6 +7,13 @@
       "sourceType": "github",
       "skillPath": "skills/action-canvas/SKILL.md",
       "computedHash": "e65683226bf446f64bf2967f9265e0942212d1de4897dc315efcce8eec8cbf5d"
+    },
+    "caveman": {
+      "source": "JuliusBrussee/caveman",
+      "commit": "41d4d9afb04a62a4ced3285326998b44895493b1",
+      "sourceType": "github",
+      "skillPath": "skills/caveman/SKILL.md",
+      "computedHash": "b51af74aacdadbc3c2d6bb79f05db58dc521854b87f7ffabd48faf286a81ed31"
     }
   }
 }
