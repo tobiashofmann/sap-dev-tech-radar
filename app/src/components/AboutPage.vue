@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import RingPill from './RingPill.vue'
 
 defineEmits([

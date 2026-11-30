@@ -1,5 +1,6 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import type { RadarEntry, ReleaseData } from '../../types.ts'
 import RadarPage from './components/RadarPage.vue'
 import DetailPage from './components/DetailPage.vue'
 import PrivacyPage from './components/PrivacyPage.vue'
@@ -7,29 +8,31 @@ import AboutPage from './components/AboutPage.vue'
 import DeprecatedPage from './components/DeprecatedPage.vue'
 import ChangesPage from './components/ChangesPage.vue'
 
-const releaseData = ref(null)
-const loadError = ref(null)
-const view = ref('radar')
-const selectedId = ref(null)
+type View = 'radar' | 'detail' | 'privacy' | 'about' | 'deprecated'
+
+const releaseData = ref<ReleaseData | null>(null)
+const loadError = ref<string | null>(null)
+const view = ref<View>('radar')
+const selectedId = ref<string | null>(null)
 const activeTab = ref('Radar')
 const searchQuery = ref('')
 const infoOpen = ref(false)
-const pastReleases = ref([])
+const pastReleases = ref<string[]>([])
 const selectedRelease = ref('current')
 // cache of already-fetched past releases' data.json, keyed by version, so
 // switching back to one already viewed doesn't refetch it - a published
 // release never changes, so there's nothing to invalidate.
-const pastReleaseCache = ref({})
+const pastReleaseCache = ref<Record<string, ReleaseData>>({})
 const pastReleaseLoading = ref(false)
-const pastReleaseError = ref(null)
+const pastReleaseError = ref<string | null>(null)
 // bumped on every "List" tab click (even if already active) so RadarPage's
 // watcher re-triggers the scroll-to-table jump each time, not just once.
 const listJumpToken = ref(0)
 // set by the detail page's "Show on full radar" link, passed through to
 // RadarPage to select that technology once we're back on the radar.
-const radarPreselectId = ref(null)
+const radarPreselectId = ref<string | null>(null)
 
-function selectTab(t) {
+function selectTab(t: string) {
   activeTab.value = t
   view.value = 'radar'
   if (t === 'List') {
@@ -66,7 +69,7 @@ const basePath = import.meta.env.BASE_URL
 // fixed dev URL).
 const dataUrl = basePath + 'data.json'
 const manifestUrl = import.meta.env.DEV ? '/releases-manifest.json' : basePath + 'releases/manifest.json'
-function pastReleaseUrl(version) {
+function pastReleaseUrl(version: string) {
   return `${basePath}releases/${version}/data.json`
 }
 
@@ -76,7 +79,7 @@ function pastReleaseUrl(version) {
 // never produced by the dev server itself), so these only resolve against
 // a built radar/ tree (e.g. `npm run qa` then `npm run start`), not
 // against `npm run dev` - see the QA section's own note in the dialog.
-function qaUrl(path) {
+function qaUrl(path: string) {
   return `${basePath}qa/${path}`
 }
 
@@ -101,7 +104,7 @@ const changesPath = basePath + 'changes'
 // link with this hash lands on the table instead of the bare radar.
 const TECHNOLOGIES_HASH = '#technologies'
 
-function detailPath(id) {
+function detailPath(id: string) {
   return detailPrefix + encodeURIComponent(id)
 }
 
@@ -151,16 +154,16 @@ onMounted(async () => {
     if (!res.ok) {
       throw new Error(`${res.status} ${res.statusText}`)
     }
-    releaseData.value = await res.json()
+    releaseData.value = (await res.json()) as ReleaseData
     syncViewFromLocation()
   } catch (err) {
-    loadError.value = `Could not load ${dataUrl} - run "npm run conv" in the repo root first. (${err.message})`
+    loadError.value = `Could not load ${dataUrl} - run "npm run conv" in the repo root first. (${(err as Error).message})`
   }
 
   try {
     const res = await fetch(manifestUrl)
     if (res.ok) {
-      pastReleases.value = (await res.json()).slice().reverse()
+      pastReleases.value = ((await res.json()) as string[]).slice().reverse()
     }
   } catch {
     // optional: release selector just won't offer past releases
@@ -179,7 +182,7 @@ const activeData = computed(() =>
 // for 'current' which is always already loaded as releaseData). Shared by
 // the header's release selector and the Changes page's "Compare with"
 // picker - both just need a release's entries available on demand.
-async function fetchPastRelease(version) {
+async function fetchPastRelease(version: string) {
   if (version === 'current' || pastReleaseCache.value[version]) {
     return
   }
@@ -193,15 +196,16 @@ async function fetchPastRelease(version) {
 // Entries for any already-loaded release, current or archived - null if a
 // past release hasn't been fetched yet (caller's responsibility to await
 // fetchPastRelease(version) first if it needs them).
-function releaseEntries(version) {
+function releaseEntries(version: string): RadarEntry[] | null {
   if (version === 'current') {
     return releaseData.value ? releaseData.value.entries : null
   }
-  return pastReleaseCache.value[version] ? pastReleaseCache.value[version].entries : null
+  return pastReleaseCache.value[version]?.entries ?? null
 }
 
-async function onReleaseChange(e) {
-  const version = e.target.value
+// the release select's change event, or the "Back to current" link's stand-in
+async function onReleaseChange(e: { target: unknown }) {
+  const version = (e.target as { value: string }).value
   selectedRelease.value = version
   pastReleaseError.value = null
 
@@ -218,7 +222,7 @@ async function onReleaseChange(e) {
   try {
     await fetchPastRelease(version)
   } catch (err) {
-    pastReleaseError.value = `Could not load release ${version}: ${err.message}`
+    pastReleaseError.value = `Could not load release ${version}: ${(err as Error).message}`
   } finally {
     pastReleaseLoading.value = false
   }
@@ -230,7 +234,7 @@ const selectedEntry = computed(() =>
     : null
 )
 
-function openDetail(id) {
+function openDetail(id: string) {
   selectedId.value = id
   view.value = 'detail'
   const path = detailPath(id)
@@ -251,7 +255,7 @@ function backToRadar() {
 // Detail page's "Show on full radar ->" link (design/DESIGN.md screen B):
 // go back to the radar with that technology selected, same as clicking its
 // blip or list row directly.
-function showOnRadar(id) {
+function showOnRadar(id: string) {
   radarPreselectId.value = id
   backToRadar()
 }
@@ -272,6 +276,11 @@ function openAbout() {
   if (window.location.pathname !== aboutPath) {
     window.history.pushState({}, '', aboutPath)
   }
+}
+
+// Header search box
+function onSearchInput(e: Event) {
+  searchQuery.value = (e.target as HTMLInputElement).value
 }
 
 // Radar page's "Deprecated" tile (design/DESIGN.md screen C)
@@ -304,7 +313,7 @@ function openDeprecated() {
           type="Search"
           placeholder="Search technology..."
           show-clear-icon
-          @input="(e) => searchQuery = e.target.value"
+          @input="onSearchInput"
         ></ui5-input>
         <ui5-select class="release-select" @change="onReleaseChange" v-if="releaseData">
           <ui5-option value="current" :selected="selectedRelease === 'current'">Release: {{ releaseData.date }}</ui5-option>
@@ -420,8 +429,8 @@ function openDeprecated() {
         <div class="info-links">
           <a :href="qaUrl('coverage/')" target="_blank" rel="noopener">Coverage report &#8599;</a>
           <a :href="qaUrl('allure/')" target="_blank" rel="noopener">Unit test report &#8599;</a>
-          <a :href="qaUrl('jsdoc/conv/')" target="_blank" rel="noopener">JSDoc: conversion scripts &#8599;</a>
-          <a :href="qaUrl('jsdoc/app-js/')" target="_blank" rel="noopener">JSDoc: app JS &#8599;</a>
+          <a :href="qaUrl('jsdoc/conv/')" target="_blank" rel="noopener">API docs: conversion scripts &#8599;</a>
+          <a :href="qaUrl('jsdoc/app-js/')" target="_blank" rel="noopener">API docs: app modules &#8599;</a>
           <a :href="qaUrl('jsdoc/app-vue/')" target="_blank" rel="noopener">Vue component docs &#8599;</a>
           <a :href="qaUrl('sbom/dev.cdx.json')" target="_blank" rel="noopener">SBOM (dev) &#8599;</a>
           <a :href="qaUrl('sbom/prd.cdx.json')" target="_blank" rel="noopener">SBOM (prd) &#8599;</a>

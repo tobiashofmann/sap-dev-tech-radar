@@ -26,11 +26,10 @@ const PAGE_STYLE = `
 
 /**
  * Wraps rendered markdown body HTML in a minimal standalone page.
- * @param {string} title
- * @param {string} bodyHtml
- * @returns {string}
+ * @param title
+ * @param bodyHtml
  */
-function page(title, bodyHtml) {
+function page(title: string, bodyHtml: string): string {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -47,10 +46,10 @@ ${bodyHtml}
 
 /**
  * Recursively finds every *.md file under a directory.
- * @param {string} dir
- * @returns {string[]} absolute paths
+ * @param dir
+ * @returns absolute paths
  */
-function findMarkdownFiles(dir) {
+function findMarkdownFiles(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -62,7 +61,7 @@ function findMarkdownFiles(dir) {
 
 const outDir = process.argv[2];
 if (!outDir) {
-  console.error('Usage: node render-docs-html.js <vue-docgen output directory>');
+  console.error('Usage: node render-docs-html.ts <vue-docgen output directory>');
   process.exit(1);
 }
 
@@ -71,7 +70,7 @@ const markdownFiles = findMarkdownFiles(outDir);
 const indexEntries = markdownFiles.map((mdPath) => {
   const componentName = path.basename(mdPath, '.md');
   const htmlPath = mdPath.replace(/\.md$/, '.html');
-  const bodyHtml = marked.parse(fs.readFileSync(mdPath, 'utf8'));
+  const bodyHtml = marked.parse(fs.readFileSync(mdPath, 'utf8'), { async: false });
   fs.writeFileSync(htmlPath, page(componentName, bodyHtml));
   return { componentName, relHtmlPath: path.relative(outDir, htmlPath) };
 });

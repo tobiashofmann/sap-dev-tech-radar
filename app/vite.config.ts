@@ -1,8 +1,9 @@
 import fs from 'node:fs'
+import type { ServerResponse } from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -14,13 +15,13 @@ const { version: appVersion } = JSON.parse(fs.readFileSync(path.resolve(__dirnam
 // dev URLs, so `npm run dev` behaves like the production build (where this
 // app's own compiled output and those files sit next to each other,
 // directly under radar/, as static files).
-function serveReleaseData() {
+function serveReleaseData(): Plugin {
   const files = {
     '/data.json': '../radar/data.json',
     '/releases-manifest.json': '../radar/releases/manifest.json'
   }
 
-  function serveFile(res, filePath) {
+  function serveFile(res: ServerResponse, filePath: string) {
     fs.readFile(filePath, (err, data) => {
       if (err) {
         res.statusCode = 404
@@ -43,12 +44,12 @@ function serveReleaseData() {
       // radar/, this app's own compiled output location) exactly, so
       // App.vue can build the same URL in both.
       server.middlewares.use('/releases', (req, res, next) => {
-        const match = req.url.match(/^\/([^/]+)\/data\.json(?:\?.*)?$/)
+        const match = req.url?.match(/^\/([^/]+)\/data\.json(?:\?.*)?$/)
         if (!match) {
           next()
           return
         }
-        serveFile(res, path.resolve(__dirname, '../radar/releases', match[1], 'data.json'))
+        serveFile(res, path.resolve(__dirname, '../radar/releases', match[1]!, 'data.json'))
       })
     }
   }
@@ -60,7 +61,7 @@ function serveReleaseData() {
 // never touches what it sees), but Vite's Vue plugin has no loader for an
 // unrecognized custom block and tries to parse its content as JS, which
 // fails the build. enforce: 'pre' so this runs before vue()'s own parsing.
-function stripDocsBlocks() {
+function stripDocsBlocks(): Plugin {
   return {
     name: 'strip-docs-blocks',
     enforce: 'pre',
@@ -81,8 +82,8 @@ function stripDocsBlocks() {
 // own syncViewFromLocation() then picks the view from that URL. Only
 // correct together with an absolute `base` (see below) - index.html's
 // asset URLs must not depend on which path it happened to be served for.
-function spaFallback404() {
-  let outDir
+function spaFallback404(): Plugin {
+  let outDir: string
   return {
     name: 'spa-fallback-404',
     apply: 'build',
@@ -106,7 +107,7 @@ function spaFallback404() {
 // subpath. Must be absolute, not "./": client-side routes like
 // <base>details/<id> are hard-loadable, and relative asset URLs would then
 // resolve against the wrong directory.
-function basePath() {
+function basePath(): string {
   const raw = process.env.RADAR_BASE_PATH
   if (!raw) {
     return '/'

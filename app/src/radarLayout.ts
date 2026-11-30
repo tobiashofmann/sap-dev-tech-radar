@@ -1,10 +1,22 @@
+import type { Quadrant, RadarRing } from '../../types.ts'
+
+export interface QuadrantSector {
+  name: Quadrant
+  radial_min: number
+  radial_max: number
+}
+
+export interface Point {
+  x: number
+  y: number
+}
+
 /**
  * Quadrant corners per design/DESIGN.md rule 7: UI top-left, Technology
  * top-right, Tools bottom-left, Frameworks bottom-right. radial_min/max are
  * multiples of PI (atan2 convention, SVG y-down).
- * @type {Array.<{name: string, radial_min: number, radial_max: number}>}
  */
-export const QUADRANTS = [
+export const QUADRANTS: QuadrantSector[] = [
   { name: 'UI', radial_min: -1, radial_max: -0.5 },
   { name: 'Technology', radial_min: -0.5, radial_max: 0 },
   { name: 'Frameworks', radial_min: 0, radial_max: 0.5 },
@@ -13,9 +25,8 @@ export const QUADRANTS = [
 
 /**
  * Ring names, center -> outside, per design/DESIGN.md rule 7.
- * @type {string[]}
  */
-export const RINGS = ['ADOPT', 'USE', 'HOLD', 'STOP']
+export const RINGS: RadarRing[] = ['ADOPT', 'USE', 'HOLD', 'STOP']
 
 // ring boundaries as a fraction of the chart's outer radius
 const RING_BOUNDS = [0, 0.3, 0.55, 0.78, 1]
@@ -23,10 +34,10 @@ const RING_BOUNDS = [0, 0.3, 0.55, 0.78, 1]
 /**
  * A 32-bit FNV-1a hash of a string, used to seed blipPosition()'s PRNG so
  * a given id always lands at the same position.
- * @param {string} str
- * @returns {number} unsigned 32-bit hash
+ * @param str
+ * @returns unsigned 32-bit hash
  */
-function hashSeed(str) {
+function hashSeed(str: string): number {
   let h = 2166136261
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i)
@@ -39,10 +50,10 @@ function hashSeed(str) {
  * A seeded pseudo-random number generator (mulberry32) - deterministic for
  * a given seed, unlike Math.random(), so blipPosition() is stable across
  * re-renders.
- * @param {number} seed
- * @returns {function(): number} a function that returns the next random float in [0, 1)
+ * @param seed
+ * @returns a function that returns the next random float in [0, 1)
  */
-function mulberry32(seed) {
+function mulberry32(seed: number): () => number {
   let a = seed
   return function () {
     a = (a + 0x6d2b79f5) | 0
@@ -55,15 +66,15 @@ function mulberry32(seed) {
 /**
  * A stable (seeded by id) position for a blip within its quadrant/ring
  * sector, so it doesn't jump around on re-render or when filters change.
- * @param {string} id
- * @param {string} quadrantName one of QUADRANTS' names
- * @param {string} ringName one of RINGS
- * @param {number} maxRadius pixels, the chart's outer ring radius
- * @returns {{x: number, y: number}|null}
+ * @param id
+ * @param quadrantName one of QUADRANTS' names
+ * @param ringName one of RINGS
+ * @param maxRadius pixels, the chart's outer ring radius
+ * @returns null for an unknown quadrant or a ring that isn't on the radar
  */
-export function blipPosition(id, quadrantName, ringName, maxRadius) {
+export function blipPosition(id: string, quadrantName: string, ringName: string, maxRadius: number): Point | null {
   const quadrant = QUADRANTS.find((q) => q.name === quadrantName)
-  const ringIdx = RINGS.indexOf(ringName)
+  const ringIdx = RINGS.indexOf(ringName as RadarRing)
   if (!quadrant || ringIdx === -1) {
     return null
   }
@@ -81,9 +92,9 @@ export function blipPosition(id, quadrantName, ringName, maxRadius) {
 /**
  * The pixel radius of each ring boundary (ADOPT/USE/HOLD/STOP's outer
  * edges), for drawing the radar's ring circles.
- * @param {number} maxRadius pixels, the chart's outer ring radius
- * @returns {number[]} one radius per ring in RINGS, innermost first
+ * @param maxRadius pixels, the chart's outer ring radius
+ * @returns one radius per ring in RINGS, innermost first
  */
-export function ringBoundaryRadii(maxRadius) {
+export function ringBoundaryRadii(maxRadius: number): number[] {
   return RING_BOUNDS.slice(1).map((f) => f * maxRadius)
 }
