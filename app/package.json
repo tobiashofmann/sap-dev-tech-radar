@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:junit": "vitest run --reporter=default --reporter=junit --outputFile.junit=../radar/qa/reports/junit-app.xml",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "docs:ts": "typedoc",
