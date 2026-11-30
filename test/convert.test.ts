@@ -1,20 +1,21 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { json2config, createCONFIG, validateEntry, escapeHtml, renderRichText } from '../convert.js';
+import { json2config, createCONFIG, validateEntry, escapeHtml, renderRichText } from '../convert.ts';
 import {
   REF_UI_ADOPT,
   REF_TECHNOLOGY_USE,
   REF_TOOLS_HOLD,
   REF_FRAMEWORKS_STOP,
-  REF_DEPRECATED
-} from './fixtures.js';
+  REF_DEPRECATED,
+  breakableCopy
+} from './fixtures.ts';
 
 // quadrant/ring -> int mapping json2config() uses for the legacy D3 radar
-const QUADRANT_INDEX = { Tools: 0, Frameworks: 1, UI: 2, Technology: 3 };
-const RING_INDEX = { ADOPT: 0, USE: 1, HOLD: 2, STOP: 3, DEPRECATED: 4 };
+const QUADRANT_INDEX: Record<string, number> = { Tools: 0, Frameworks: 1, UI: 2, Technology: 3 };
+const RING_INDEX: Record<string, number> = { ADOPT: 0, USE: 1, HOLD: 2, STOP: 3, DEPRECATED: 4 };
 
-describe('convert.js: json2config() - one reference per quadrant/ring', () => {
+describe('convert.ts: json2config() - one reference per quadrant/ring', () => {
   for (const ref of [REF_UI_ADOPT, REF_TECHNOLOGY_USE, REF_TOOLS_HOLD, REF_FRAMEWORKS_STOP]) {
     test(`${ref.data.config.quadrant}/${ref.data.config.ring} maps to the correct int indices`, () => {
       const config = json2config(ref.data, ref.filename);
@@ -28,27 +29,27 @@ describe('convert.js: json2config() - one reference per quadrant/ring', () => {
   }
 });
 
-describe('convert.js: createCONFIG() validation', () => {
+describe('convert.ts: createCONFIG() validation', () => {
   test('rejects an unrecognized ring (e.g. a casing typo) before writing anything', (t) => {
     const writeFile = t.mock.method(fs, 'writeFileSync', () => {});
-    const bad = structuredClone(REF_UI_ADOPT.data);
-    bad.config.ring = 'Adopt'; // wrong case - must not be silently defaulted
+    const bad = breakableCopy(REF_UI_ADOPT.data);
+    bad.config!.ring = 'Adopt'; // wrong case - must not be silently defaulted
     assert.throws(() => createCONFIG(bad, 'bad-ring'), /ring "Adopt" must be one of/);
     assert.equal(writeFile.mock.callCount(), 0);
   });
 
   test('rejects an unrecognized quadrant before writing anything', (t) => {
     const writeFile = t.mock.method(fs, 'writeFileSync', () => {});
-    const bad = structuredClone(REF_UI_ADOPT.data);
-    bad.config.quadrant = 'ui'; // wrong case
+    const bad = breakableCopy(REF_UI_ADOPT.data);
+    bad.config!.quadrant = 'ui'; // wrong case
     assert.throws(() => createCONFIG(bad, 'bad-quadrant'), /quadrant "ui" must be one of/);
     assert.equal(writeFile.mock.callCount(), 0);
   });
 
   test('rejects a DEPRECATED entry with a malformed "since"', (t) => {
     t.mock.method(fs, 'writeFileSync', () => {});
-    const bad = structuredClone(REF_DEPRECATED.data);
-    bad.config.since = '2026-06-01'; // must be YYYY-06 or YYYY-12
+    const bad = breakableCopy(REF_DEPRECATED.data);
+    bad.config!.since = '2026-06-01'; // must be YYYY-06 or YYYY-12
     assert.throws(() => createCONFIG(bad, 'bad-since'), /since "2026-06-01" must match/);
   });
 
@@ -63,7 +64,7 @@ describe('convert.js: createCONFIG() validation', () => {
   });
 });
 
-describe('convert.js: validateEntry() - the pure per-entry check index.js runs before writing anything', () => {
+describe('convert.ts: validateEntry() - the pure per-entry check index.ts runs before writing anything', () => {
   for (const ref of [REF_UI_ADOPT, REF_TECHNOLOGY_USE, REF_TOOLS_HOLD, REF_FRAMEWORKS_STOP, REF_DEPRECATED]) {
     test(`accepts the valid ${ref.data.config.quadrant}/${ref.data.config.ring} reference entry`, () => {
       assert.doesNotThrow(() => validateEntry(ref.data, ref.filename));
@@ -71,51 +72,51 @@ describe('convert.js: validateEntry() - the pure per-entry check index.js runs b
   }
 
   test('rejects an unrecognized ring', () => {
-    const bad = structuredClone(REF_UI_ADOPT.data);
-    bad.config.ring = 'Adopt';
+    const bad = breakableCopy(REF_UI_ADOPT.data);
+    bad.config!.ring = 'Adopt';
     assert.throws(() => validateEntry(bad, 'bad-ring'), /"bad-ring": ring "Adopt" must be one of/);
   });
 
   test('rejects an unrecognized quadrant', () => {
-    const bad = structuredClone(REF_UI_ADOPT.data);
-    bad.config.quadrant = 'ui';
+    const bad = breakableCopy(REF_UI_ADOPT.data);
+    bad.config!.quadrant = 'ui';
     assert.throws(() => validateEntry(bad, 'bad-quadrant'), /"bad-quadrant": quadrant "ui" must be one of/);
   });
 
   test('rejects a DEPRECATED entry without a well-formed "since"', () => {
-    const bad = structuredClone(REF_DEPRECATED.data);
-    delete bad.config.since;
+    const bad = breakableCopy(REF_DEPRECATED.data);
+    delete bad.config!.since;
     assert.throws(() => validateEntry(bad, 'no-since'), /"no-since": since "undefined" must match/);
   });
 
   test('rejects an entry missing its [page] or [config] table', () => {
-    const noPage = structuredClone(REF_UI_ADOPT.data);
+    const noPage = breakableCopy(REF_UI_ADOPT.data);
     delete noPage.page;
     assert.throws(() => validateEntry(noPage, 'no-page'), /"no-page": missing \[page\] table/);
 
-    const noConfig = structuredClone(REF_UI_ADOPT.data);
+    const noConfig = breakableCopy(REF_UI_ADOPT.data);
     delete noConfig.config;
     assert.throws(() => validateEntry(noConfig, 'no-config'), /"no-config": missing \[config\] table/);
   });
 });
 
-describe('convert.js: validateEntry() - [links] must be plain web links', () => {
+describe('convert.ts: validateEntry() - [links] must be plain web links', () => {
   for (const url of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', '//example.com/x', '/relative', '']) {
     test(`rejects ${JSON.stringify(url)}`, () => {
-      const bad = structuredClone(REF_UI_ADOPT.data);
+      const bad = breakableCopy(REF_UI_ADOPT.data);
       bad.links = { Homepage: url };
       assert.throws(() => validateEntry(bad, 'bad-link'), /"bad-link": link "Homepage" must be an http\(s\) URL/);
     });
   }
 
   test('rejects a non-string link value', () => {
-    const bad = structuredClone(REF_UI_ADOPT.data);
+    const bad = breakableCopy(REF_UI_ADOPT.data);
     bad.links = { Homepage: 42 };
     assert.throws(() => validateEntry(bad, 'bad-link'), /must be an http\(s\) URL/);
   });
 
   test('accepts http and https links, and an entry without a [links] table', () => {
-    const ok = structuredClone(REF_UI_ADOPT.data);
+    const ok = breakableCopy(REF_UI_ADOPT.data);
     ok.links = { A: 'https://example.com/a?x=1&y=2', B: 'http://example.com/b' };
     assert.doesNotThrow(() => validateEntry(ok, 'ok-links'));
     delete ok.links;
@@ -123,7 +124,7 @@ describe('convert.js: validateEntry() - [links] must be plain web links', () => 
   });
 });
 
-describe('convert.js: escapeHtml() / renderRichText() - nothing from a TOML file reaches the legacy pages as unchecked markup', () => {
+describe('convert.ts: escapeHtml() / renderRichText() - nothing from a TOML file reaches the legacy pages as unchecked markup', () => {
   test('escapeHtml escapes markup and both quote characters', () => {
     assert.equal(escapeHtml(`<img src=x onerror="a('b')">`), '&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;');
   });

@@ -8,19 +8,28 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { load } from 'js-toml';
-import { getReleaseTags, getFileAtTag, listDefinitionFilesAtTag, normalizeParsedConfig } from './history.js';
+import { getReleaseTags, getFileAtTag, listDefinitionFilesAtTag, normalizeParsedConfig } from './history.ts';
+import type { ChangeItem, Changes, ChangeType, Definition, EntrySummary, RadarEntry, Related, ReleaseData, ReleaseHistoryEntry, Ring } from './types.ts';
 
-const RING_ORDER = { ADOPT: 0, USE: 1, HOLD: 2, STOP: 3, DEPRECATED: 4 };
+/** A current definition file, as index.ts hands it over. */
+interface SourceEntry {
+  filename: string;
+  data: Definition;
+}
+
+type EntryLookup = Record<string, EntrySummary>;
+type HistoryLookup = Record<string, ReleaseHistoryEntry[]>;
+
+const RING_ORDER: Record<Ring, number> = { ADOPT: 0, USE: 1, HOLD: 2, STOP: 3, DEPRECATED: 4 };
 const RELEASES_DIR = './radar/releases';
 
 /**
  * Resolves a technology's `related` ids to {id, title, quadrant, ring}.
- * @param {string[]} relatedIds
- * @param {string} filename owning technology, for the error message
- * @param {Object.<string, {title: string, quadrant: string, ring: string}>} entryByFilename
- * @returns {Array.<{id: string, title: string, quadrant: string, ring: string}>}
+ * @param relatedIds
+ * @param filename owning technology, for the error message
+ * @param entryByFilename
  */
-function resolveRelated(relatedIds, filename, entryByFilename) {
+function resolveRelated(relatedIds: string[] | undefined, filename: string, entryByFilename: EntryLookup): Related[] {
   return (relatedIds || []).map((id) => {
     const related = entryByFilename[id];
     if (!related) {
@@ -33,11 +42,10 @@ function resolveRelated(relatedIds, filename, entryByFilename) {
 /**
  * The release this technology last changed ring in, or null if that
  * happened in the current, not-yet-released draft.
- * @param {string} currentRing
- * @param {Array.<{release: string, ring: string}>} history oldest first
- * @returns {string|null}
+ * @param currentRing
+ * @param history oldest first
  */
-function lastChangedRelease(currentRing, history) {
+function lastChangedRelease(currentRing: Ring, history: ReleaseHistoryEntry[] | undefined): string | null {
   if (!history || history.length === 0) {
     return null;
   }
@@ -48,13 +56,12 @@ function lastChangedRelease(currentRing, history) {
 /**
  * Builds the full JSON representation of one technology for the Vue app
  * (detail page, list view, related-technologies lookups).
- * @param {*} data parsed TOML
- * @param {string} filename
- * @param {Object.<string, {title: string, quadrant: string, ring: string}>} entryByFilename
- * @param {Array.<{release: string, ring: string}>} history oldest first
- * @returns {object}
+ * @param data parsed TOML
+ * @param filename
+ * @param entryByFilename
+ * @param history oldest first
  */
-function buildEntry(data, filename, entryByFilename, history) {
+function buildEntry(data: Definition, filename: string, entryByFilename: EntryLookup, history: ReleaseHistoryEntry[] | undefined): RadarEntry {
   return {
     id: filename,
     title: data.page.title,
@@ -80,14 +87,13 @@ function buildEntry(data, filename, entryByFilename, history) {
  * what's new, what moved to its next ring, and what's newly deprecated.
  * Entries with no ring change since then are left out.
  *
- * @param {Array.<{filename: string, data: object}>} entries current definitions/**\/*.toml files
- * @param {Object.<string, Array.<{release: string, ring: string}>>} historyByFilename oldest first
- * @returns {{previousRelease: string|null, items: object[]}}
+ * @param entries current definitions/**\/*.toml files
+ * @param historyByFilename oldest first
  */
-function computeChanges(entries, historyByFilename) {
+function computeChanges(entries: SourceEntry[], historyByFilename: HistoryLookup): Changes {
   const tags = getReleaseTags();
   const previousRelease = tags.length ? tags[tags.length - 1].version : null;
-  const items = [];
+  const items: ChangeItem[] = [];
 
   entries.forEach(({ filename, data }) => {
     const history = historyByFilename[filename] || [];
@@ -98,7 +104,7 @@ function computeChanges(entries, historyByFilename) {
       return; // unchanged since the last release
     }
 
-    let type;
+    let type: ChangeType;
     if (previousRing === null) {
       type = 'new';
     } else if (currentRing === 'DEPRECATED') {
@@ -129,9 +135,8 @@ function computeChanges(entries, historyByFilename) {
  * unless this month's release has actually been published on GitHub.
  * A local build or `main` push ahead of the actual release tag is this
  * way clearly marked as not-yet-published when previewed.
- * @returns {string}
  */
-function currentVersionLabel() {
+function currentVersionLabel(): string {
   const version = new Date().getUTCFullYear() + '-' + new Date().toLocaleString('en', { month: '2-digit' });
   const isPublished = getReleaseTags().some((t) => t.version === version);
   return isPublished ? version : `${version}-draft`;
@@ -142,16 +147,16 @@ function currentVersionLabel() {
  * render the radar, list, filters, detail pages and the changes page for
  * the current (not-yet-released) state, in one file.
  *
- * @param {Array.<{filename: string, data: object}>} entries
- * @param {Object.<string, {title: string, quadrant: string, ring: string}>} entryByFilename
- * @param {Object.<string, Array.<{release: string, ring: string}>>} historyByFilename
+ * @param entries
+ * @param entryByFilename
+ * @param historyByFilename
  */
-function writeReleaseData(entries, entryByFilename, historyByFilename) {
+function writeReleaseData(entries: SourceEntry[], entryByFilename: EntryLookup, historyByFilename: HistoryLookup): void {
   const releaseEntries = entries.map(({ filename, data }) =>
     buildEntry(data, filename, entryByFilename, historyByFilename[filename])
   );
 
-  const data = {
+  const data: ReleaseData = {
     date: currentVersionLabel(),
     entries: releaseEntries,
     changes: computeChanges(entries, historyByFilename)
@@ -174,7 +179,7 @@ function writeReleaseData(entries, entryByFilename, historyByFilename) {
  * "once released, no change" (matches history.js's config.json
  * archiving) - so this is safe/cheap to call on every `npm run conv`.
  */
-function deriveAndArchiveReleaseData() {
+function deriveAndArchiveReleaseData(): void {
   const tags = getReleaseTags();
   if (tags.length === 0) {
     return;
@@ -185,15 +190,15 @@ function deriveAndArchiveReleaseData() {
   // progressive, oldest-first ring history - holds every release strictly
   // before the tag currently being processed, advanced at the end of
   // each iteration so a release's own data.json only ever sees its past
-  const historyByFilename = {};
-  let previousVersion = null;
+  const historyByFilename: HistoryLookup = {};
+  let previousVersion: string | null = null;
 
   tags.forEach(({ tag, version }) => {
     const releaseDir = `${RELEASES_DIR}/${version}`;
     const dataPath = `${releaseDir}/data.json`;
     const alreadyArchived = fs.existsSync(dataPath);
 
-    const parsedByFilename = {};
+    const parsedByFilename: Record<string, Definition> = {};
     listDefinitionFilesAtTag(tag).forEach((relPath) => {
       const content = getFileAtTag(tag, relPath);
       if (content === null) {
@@ -206,19 +211,19 @@ function deriveAndArchiveReleaseData() {
         // instead of "ADOPT", or "frameworks" instead of "Frameworks",
         // since fixed on main) shouldn't break case-sensitive lookups
         // when rendering an archived release that predates the fix
-        parsedByFilename[filename] = normalizeParsedConfig(load(content));
+        parsedByFilename[filename] = normalizeParsedConfig(load(content)) as unknown as Definition;
       } catch (err) {
-        console.error(`Could not parse ${relPath} at tag ${tag}, skipping it for release ${version}:`, err.message);
+        console.error(`Could not parse ${relPath} at tag ${tag}, skipping it for release ${version}:`, (err as Error).message);
       }
     });
 
-    const entryByFilename = {};
+    const entryByFilename: EntryLookup = {};
     Object.entries(parsedByFilename).forEach(([filename, data]) => {
       entryByFilename[filename] = { title: data.page.title, quadrant: data.config.quadrant, ring: data.config.ring };
     });
 
-    const changeItems = [];
-    const releaseEntries = [];
+    const changeItems: ChangeItem[] = [];
+    const releaseEntries: RadarEntry[] = [];
     Object.entries(parsedByFilename).forEach(([filename, data]) => {
       const history = historyByFilename[filename] || [];
       const currentRing = data.config.ring;
@@ -239,7 +244,7 @@ function deriveAndArchiveReleaseData() {
       try {
         releaseEntries.push(buildEntry(data, filename, entryByFilename, history));
       } catch (err) {
-        console.error(`Could not build release-data entry for "${filename}" at release ${version}, skipping it for that release:`, err.message);
+        console.error(`Could not build release-data entry for "${filename}" at release ${version}, skipping it for that release:`, (err as Error).message);
       }
     });
     changeItems.sort((a, b) => RING_ORDER[a.currentRing] - RING_ORDER[b.currentRing]);

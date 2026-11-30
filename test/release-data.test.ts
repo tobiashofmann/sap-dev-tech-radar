@@ -8,8 +8,9 @@ import {
   computeChanges,
   writeReleaseData,
   deriveAndArchiveReleaseData
-} from '../release-data.js';
-import { getReleaseTags } from '../history.js';
+} from '../release-data.ts';
+import { getReleaseTags } from '../history.ts';
+import type { ReleaseData, ReleaseHistoryEntry } from '../types.ts';
 import {
   REF_UI_ADOPT,
   REF_TECHNOLOGY_USE,
@@ -18,9 +19,9 @@ import {
   REF_DEPRECATED,
   FIXTURES,
   entryByFilename
-} from './fixtures.js';
+} from './fixtures.ts';
 
-describe('release-data.js: buildEntry() - one reference per quadrant/ring, plus deprecated', () => {
+describe('release-data.ts: buildEntry() - one reference per quadrant/ring, plus deprecated', () => {
   for (const ref of FIXTURES) {
     test(`${ref.data.config.quadrant}/${ref.data.config.ring} builds the expected enriched shape`, () => {
       const entry = buildEntry(ref.data, ref.filename, entryByFilename, []);
@@ -70,7 +71,7 @@ describe('release-data.js: buildEntry() - one reference per quadrant/ring, plus 
   });
 });
 
-describe('release-data.js: resolveRelated()', () => {
+describe('release-data.ts: resolveRelated()', () => {
   test('throws for a related id that matches no known entry', () => {
     assert.throws(
       () => resolveRelated(['does-not-exist'], REF_FRAMEWORKS_STOP.filename, entryByFilename),
@@ -84,23 +85,23 @@ describe('release-data.js: resolveRelated()', () => {
   });
 });
 
-describe('release-data.js: lastChangedRelease()', () => {
+describe('release-data.ts: lastChangedRelease()', () => {
   test('null when there is no release history yet', () => {
     assert.equal(lastChangedRelease('ADOPT', []), null);
   });
 
   test('the most recent release when its ring still matches the current one', () => {
-    const history = [{ release: '2025-06', ring: 'USE' }, { release: '2025-12', ring: 'USE' }];
+    const history: ReleaseHistoryEntry[] = [{ release: '2025-06', ring: 'USE' }, { release: '2025-12', ring: 'USE' }];
     assert.equal(lastChangedRelease('USE', history), '2025-12');
   });
 
   test('null when the ring changed since the most recent release (change happened in the current draft)', () => {
-    const history = [{ release: '2025-06', ring: 'USE' }, { release: '2025-12', ring: 'USE' }];
+    const history: ReleaseHistoryEntry[] = [{ release: '2025-06', ring: 'USE' }, { release: '2025-12', ring: 'USE' }];
     assert.equal(lastChangedRelease('HOLD', history), null);
   });
 });
 
-describe('release-data.js: computeChanges()', () => {
+describe('release-data.ts: computeChanges()', () => {
   test('classifies new / moved / deprecated correctly across the reference set', () => {
     const entries = [
       { filename: REF_UI_ADOPT.filename, data: REF_UI_ADOPT.data }, // no prior history -> new
@@ -108,7 +109,7 @@ describe('release-data.js: computeChanges()', () => {
       { filename: REF_TOOLS_HOLD.filename, data: REF_TOOLS_HOLD.data }, // unchanged -> no change item
       { filename: REF_DEPRECATED.filename, data: REF_DEPRECATED.data } // STOP -> DEPRECATED -> deprecated
     ];
-    const historyByFilename = {
+    const historyByFilename: Record<string, ReleaseHistoryEntry[]> = {
       [REF_TECHNOLOGY_USE.filename]: [{ release: '2025-12', ring: 'ADOPT' }],
       [REF_TOOLS_HOLD.filename]: [{ release: '2025-12', ring: 'HOLD' }],
       [REF_DEPRECATED.filename]: [{ release: '2025-12', ring: 'STOP' }]
@@ -135,13 +136,13 @@ describe('release-data.js: computeChanges()', () => {
       { filename: REF_DEPRECATED.filename, data: REF_DEPRECATED.data },
       { filename: REF_UI_ADOPT.filename, data: REF_UI_ADOPT.data }
     ];
-    const historyByFilename = { [REF_DEPRECATED.filename]: [{ release: '2025-12', ring: 'STOP' }] };
+    const historyByFilename: Record<string, ReleaseHistoryEntry[]> = { [REF_DEPRECATED.filename]: [{ release: '2025-12', ring: 'STOP' }] };
     const { items } = computeChanges(entries, historyByFilename);
     assert.deepEqual(items.map((i) => i.id), [REF_UI_ADOPT.filename, REF_DEPRECATED.filename]);
   });
 });
 
-describe('release-data.js: writeReleaseData()', () => {
+describe('release-data.ts: writeReleaseData()', () => {
   test('writes radar/data.json with every entry built, a version-labelled date, and the changes block', (t) => {
     const writeFile = t.mock.method(fs, 'writeFileSync', () => {});
 
@@ -149,10 +150,10 @@ describe('release-data.js: writeReleaseData()', () => {
     writeReleaseData(entries, entryByFilename, {});
 
     assert.equal(writeFile.mock.callCount(), 1);
-    const [filePath, body] = writeFile.mock.calls[0].arguments;
+    const [filePath, body] = writeFile.mock.calls[0].arguments as unknown as [string, string];
     assert.equal(filePath, './radar/data.json');
 
-    const data = JSON.parse(body);
+    const data: ReleaseData = JSON.parse(body);
     assert.match(data.date, /^\d{4}-\d{2}(-draft)?$/);
     assert.equal(data.entries.length, FIXTURES.length);
     assert.deepEqual(data.entries.map((e) => e.id).sort(), FIXTURES.map((f) => f.filename).sort());
@@ -162,21 +163,21 @@ describe('release-data.js: writeReleaseData()', () => {
   });
 
   test('a technology with unchanged ring history produces no change item, but is still included in entries', (t) => {
-    t.mock.method(fs, 'writeFileSync', () => {});
+    const writeFile = t.mock.method(fs, 'writeFileSync', () => {});
 
     const entries = [{ filename: REF_UI_ADOPT.filename, data: REF_UI_ADOPT.data }];
-    const historyByFilename = { [REF_UI_ADOPT.filename]: [{ release: '2025-12', ring: 'ADOPT' }] };
+    const historyByFilename: Record<string, ReleaseHistoryEntry[]> = { [REF_UI_ADOPT.filename]: [{ release: '2025-12', ring: 'ADOPT' }] };
     writeReleaseData(entries, entryByFilename, historyByFilename);
 
-    const body = fs.writeFileSync.mock.calls.at(-1).arguments[1];
-    const data = JSON.parse(body);
+    const body = writeFile.mock.calls.at(-1)!.arguments[1] as string;
+    const data: ReleaseData = JSON.parse(body);
     assert.equal(data.entries.length, 1);
     assert.equal(data.entries[0].lastChangedRelease, '2025-12');
     assert.deepEqual(data.changes.items, []);
   });
 });
 
-describe('release-data.js: deriveAndArchiveReleaseData() (reads this repo\'s real git history, read-only; fs mocked so nothing is actually written)', () => {
+describe('release-data.ts: deriveAndArchiveReleaseData() (reads this repo\'s real git history, read-only; fs mocked so nothing is actually written)', () => {
   test('when every release is already archived, only the manifest is (re-)written, not any per-release snapshot', (t) => {
     t.mock.method(fs, 'existsSync', () => true);
     const mkdir = t.mock.method(fs, 'mkdirSync', () => {});
@@ -186,7 +187,7 @@ describe('release-data.js: deriveAndArchiveReleaseData() (reads this repo\'s rea
 
     assert.equal(mkdir.mock.callCount(), 1); // just the top-level releases dir
     assert.equal(writeFile.mock.callCount(), 1); // just manifest.json
-    const [manifestPath, manifestBody] = writeFile.mock.calls[0].arguments;
+    const [manifestPath, manifestBody] = writeFile.mock.calls[0].arguments as unknown as [string, string];
     assert.match(manifestPath, /manifest\.json$/);
     assert.deepEqual(JSON.parse(manifestBody), getReleaseTags().map((t) => t.version));
   });
@@ -205,8 +206,8 @@ describe('release-data.js: deriveAndArchiveReleaseData() (reads this repo\'s rea
     // every per-release write (all but the last, the manifest) is valid,
     // dated JSON with the shape the Vue app's release selector expects
     for (const call of writeFile.mock.calls.slice(0, -1)) {
-      const [, body] = call.arguments;
-      const data = JSON.parse(body);
+      const body = call.arguments[1] as string;
+      const data: ReleaseData = JSON.parse(body);
       assert.match(data.date, /^\d{4}-\d{2}$/);
       assert.ok(Array.isArray(data.entries));
       assert.ok(Array.isArray(data.changes.items));

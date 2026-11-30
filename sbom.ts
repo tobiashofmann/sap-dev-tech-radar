@@ -1,6 +1,6 @@
 /*!
  * SBOM generation for this repo's two independently shippable units:
- * - DEV: the root project (convert.js/history.js/release-data.js/index.js
+ * - DEV: the root project (convert.ts/history.ts/release-data.ts/index.ts
  *   plus its test suite) - nothing it produces ships as running code, it
  *   only writes JSON/HTML derived from definitions/**\/*.toml at build
  *   time, so every one of its dependencies (all already listed under
@@ -34,13 +34,20 @@ import path from 'node:path';
 
 const OUT_DIR = './radar/qa/sbom';
 
+/** The parts of a CycloneDX BOM this script reads or rewrites. */
+interface Bom {
+  metadata: { component: { 'bom-ref': string } };
+  components: Array<{ 'bom-ref': string }>;
+  dependencies: Array<{ ref: string; dependsOn?: string[] }>;
+}
+
 /**
  * Runs `npm sbom` in a given project directory and returns its parsed
  * CycloneDX output.
- * @param {string} cwd project directory to run `npm sbom` in
- * @returns {object} parsed CycloneDX BOM
+ * @param cwd project directory to run `npm sbom` in
+ * @returns parsed CycloneDX BOM
  */
-function runNpmSbom(cwd) {
+function runNpmSbom(cwd: string): Bom {
   const raw = execFileSync('npm', ['sbom', '--sbom-format', 'cyclonedx'], { cwd, encoding: 'utf8' });
   return JSON.parse(raw);
 }
@@ -48,10 +55,10 @@ function runNpmSbom(cwd) {
 /**
  * A CycloneDX bom-ref is "<name>@<version>" (scoped names keep their own
  * leading "@", so splitting on the *last* "@" is required).
- * @param {string} ref
- * @returns {string} the package name part of the ref
+ * @param ref
+ * @returns the package name part of the ref
  */
-function packageNameFromRef(ref) {
+function packageNameFromRef(ref: string): string {
   return ref.slice(0, ref.lastIndexOf('@'));
 }
 
@@ -61,19 +68,19 @@ function packageNameFromRef(ref) {
  * `dependencies` only - leaving out anything only reachable through a
  * devDependency edge, regardless of npm's own (buggy, see module doc)
  * --omit dev handling.
- * @param {object} bom full CycloneDX bom, as returned by runNpmSbom()
- * @param {string} packageJsonPath the project's package.json, for its `dependencies` keys
- * @returns {object} the same bom, with `components`/`dependencies` filtered in place
+ * @param bom full CycloneDX bom, as returned by runNpmSbom()
+ * @param packageJsonPath the project's package.json, for its `dependencies` keys
+ * @returns the same bom, with `components`/`dependencies` filtered in place
  */
-function filterToProductionClosure(bom, packageJsonPath) {
+function filterToProductionClosure(bom: Bom, packageJsonPath: string): Bom {
   const prodNames = new Set(Object.keys(JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')).dependencies || {}));
   const dependsOnByRef = new Map(bom.dependencies.map(({ ref, dependsOn }) => [ref, dependsOn || []]));
   const rootRef = bom.metadata.component['bom-ref'];
 
-  const closure = new Set();
+  const closure = new Set<string>();
   const queue = (dependsOnByRef.get(rootRef) || []).filter((ref) => prodNames.has(packageNameFromRef(ref)));
   while (queue.length > 0) {
-    const ref = queue.pop();
+    const ref = queue.pop()!;
     if (closure.has(ref)) {
       continue;
     }
@@ -95,10 +102,10 @@ function filterToProductionClosure(bom, packageJsonPath) {
 /**
  * Writes a bom (already resolved to the shape it should be published in)
  * to sbom/<outFile>.
- * @param {object} bom
- * @param {string} outFile output filename under OUT_DIR
+ * @param bom
+ * @param outFile output filename under OUT_DIR
  */
-function write(bom, outFile) {
+function write(bom: Bom, outFile: string): void {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const outPath = path.join(OUT_DIR, outFile);
   fs.writeFileSync(outPath, JSON.stringify(bom, null, 2));

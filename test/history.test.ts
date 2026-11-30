@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import type { ReleaseHistoryEntry } from '../types.ts';
 import {
   normalizeCase,
   normalizeParsedConfig,
@@ -9,7 +10,7 @@ import {
   getFileAtTag,
   listDefinitionFilesAtTag,
   deriveAndArchiveHistory
-} from '../history.js';
+} from '../history.ts';
 
 const CANONICAL_RINGS = ['ADOPT', 'USE', 'HOLD', 'STOP', 'DEPRECATED'];
 const CANONICAL_QUADRANTS = ['UI', 'Technology', 'Tools', 'Frameworks'];
@@ -20,7 +21,7 @@ const CANONICAL_QUADRANTS = ['UI', 'Technology', 'Tools', 'Frameworks'];
 const KNOWN_TAG = '2025.12';
 const KNOWN_FILE = 'definitions/frameworks/abapcloud.toml';
 
-describe('history.js: normalizeCase()', () => {
+describe('history.ts: normalizeCase()', () => {
   test('matches a canonical value case-insensitively', () => {
     assert.equal(normalizeCase('Adopt', CANONICAL_RINGS), 'ADOPT');
     assert.equal(normalizeCase('adopt', CANONICAL_RINGS), 'ADOPT');
@@ -47,7 +48,7 @@ describe('history.js: normalizeCase()', () => {
   });
 });
 
-describe('history.js: normalizeParsedConfig()', () => {
+describe('history.ts: normalizeParsedConfig()', () => {
   test('normalizes both ring and quadrant casing on [config] in place', () => {
     const parsed = { config: { ring: 'Adopt', quadrant: 'ui' } };
     const result = normalizeParsedConfig(parsed);
@@ -64,25 +65,25 @@ describe('history.js: normalizeParsedConfig()', () => {
   });
 });
 
-describe('history.js: validateForwardOnly()', () => {
+describe('history.ts: validateForwardOnly()', () => {
   test('does not throw when there is no prior history', () => {
     assert.doesNotThrow(() => validateForwardOnly('x', 'ADOPT', []));
     assert.doesNotThrow(() => validateForwardOnly('x', 'ADOPT', undefined));
   });
 
   test('does not throw for a forward move or an unchanged ring', () => {
-    const history = [{ release: '2025-12', ring: 'ADOPT' }];
+    const history: ReleaseHistoryEntry[] = [{ release: '2025-12', ring: 'ADOPT' }];
     assert.doesNotThrow(() => validateForwardOnly('x', 'USE', history)); // forward
     assert.doesNotThrow(() => validateForwardOnly('x', 'ADOPT', history)); // unchanged
   });
 
   test('throws for a backward move (e.g. STOP back to USE)', () => {
-    const history = [{ release: '2025-12', ring: 'STOP' }];
+    const history: ReleaseHistoryEntry[] = [{ release: '2025-12', ring: 'STOP' }];
     assert.throws(() => validateForwardOnly('x', 'USE', history), /backward move from "STOP"/);
   });
 });
 
-describe('history.js: getReleaseTags() (reads this repo\'s real git tags, read-only)', () => {
+describe('history.ts: getReleaseTags() (reads this repo\'s real git tags, read-only)', () => {
   test('returns the known release tags, oldest first, each normalized to YYYY-MM', () => {
     const tags = getReleaseTags();
     assert.ok(tags.length > 0, 'expected at least one release tag in this repo');
@@ -94,11 +95,11 @@ describe('history.js: getReleaseTags() (reads this repo\'s real git tags, read-o
   });
 });
 
-describe('history.js: getFileAtTag() (reads this repo\'s real git history, read-only)', () => {
+describe('history.ts: getFileAtTag() (reads this repo\'s real git history, read-only)', () => {
   test('returns the file\'s content when it existed at that tag', () => {
     const content = getFileAtTag(KNOWN_TAG, KNOWN_FILE);
     assert.equal(typeof content, 'string');
-    assert.ok(content.includes('[config]'));
+    assert.ok(content!.includes('[config]'));
   });
 
   test('returns null when the path did not exist at that tag', () => {
@@ -110,7 +111,7 @@ describe('history.js: getFileAtTag() (reads this repo\'s real git history, read-
   });
 });
 
-describe('history.js: listDefinitionFilesAtTag() (reads this repo\'s real git history, read-only)', () => {
+describe('history.ts: listDefinitionFilesAtTag() (reads this repo\'s real git history, read-only)', () => {
   test('lists every definitions/**/*.toml path that existed at that tag', () => {
     const files = listDefinitionFilesAtTag(KNOWN_TAG);
     assert.ok(files.length > 0, 'expected at least one definition file at this tag');
@@ -126,7 +127,7 @@ describe('history.js: listDefinitionFilesAtTag() (reads this repo\'s real git hi
   });
 });
 
-describe('history.js: deriveAndArchiveHistory() (reads this repo\'s real git history, read-only; fs mocked so nothing is actually written)', () => {
+describe('history.ts: deriveAndArchiveHistory() (reads this repo\'s real git history, read-only; fs mocked so nothing is actually written)', () => {
   test('returns an entry (even if empty) for every filename passed in, and nothing else', (t) => {
     t.mock.method(fs, 'existsSync', () => true);
     t.mock.method(fs, 'mkdirSync', () => {});
@@ -161,7 +162,7 @@ describe('history.js: deriveAndArchiveHistory() (reads this repo\'s real git his
 
     assert.equal(mkdir.mock.callCount(), 1); // just the top-level releases dir
     assert.equal(writeFile.mock.callCount(), 1); // just manifest.json
-    const [manifestPath, manifestBody] = writeFile.mock.calls[0].arguments;
+    const [manifestPath, manifestBody] = writeFile.mock.calls[0].arguments as unknown as [string, string];
     assert.match(manifestPath, /manifest\.json$/);
     const manifest = JSON.parse(manifestBody);
     assert.deepEqual(manifest, getReleaseTags().map((t) => t.version));

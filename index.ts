@@ -2,9 +2,22 @@ import {load} from 'js-toml';
 import { glob } from 'glob'
 import path from 'path';
 import fs from 'node:fs'
-import {createCONFIG, createHTML, createDeprecatedPage, validateEntry} from './convert.js';
-import {deriveAndArchiveHistory, validateForwardOnly} from './history.js';
-import {writeReleaseData, deriveAndArchiveReleaseData} from './release-data.js';
+import {createCONFIG, createHTML, createDeprecatedPage, validateEntry} from './convert.ts';
+import {deriveAndArchiveHistory, validateForwardOnly} from './history.ts';
+import {writeReleaseData, deriveAndArchiveReleaseData} from './release-data.ts';
+import type { Definition, EntrySummary } from './types.ts';
+
+/** A definition file as read from disk, not validated yet. */
+interface ParsedFile {
+  filename: string;
+  relPath: string;
+  data: unknown;
+}
+
+/** A definition file that passed validateEntry(). */
+interface ValidFile extends ParsedFile {
+  data: Definition;
+}
 
 const tomlFilePath = "./definitions/**/*.toml";
 
@@ -14,13 +27,13 @@ const tomlFilePath = "./definitions/**/*.toml";
 // with a non-zero exit code *before* any output for the current state is
 // written - a broken definition must fail `npm run conv` (and with it
 // CI/the Pages deploy), not get logged and then shipped anyway.
-const errors = [];
+const errors: Error[] = [];
 
 /**
  * Records a validation/parse problem and logs it right away.
- * @param {Error} err
+ * @param err
  */
-function reportError(err) {
+function reportError(err: Error): void {
   errors.push(err);
   console.error(err.message);
 }
@@ -30,7 +43,7 @@ function reportError(err) {
 // and release-history derivation can see the whole set before anything
 // is written
 //
-const entries = [];
+const entries: ParsedFile[] = [];
 glob.sync( tomlFilePath ).forEach( function( file ) {
 
     const filename = getFilename(file);
@@ -40,7 +53,7 @@ glob.sync( tomlFilePath ).forEach( function( file ) {
         const data = load(raw);
         entries.push({filename, relPath: file, data});
       } catch (err) {
-        reportError(new Error(`"${file}": could not be read/parsed as TOML: ${err.message}`));
+        reportError(new Error(`"${file}": could not be read/parsed as TOML: ${(err as Error).message}`));
       }
 
   });
@@ -51,18 +64,18 @@ glob.sync( tomlFilePath ).forEach( function( file ) {
 // below - their [page]/[config] can't be relied on - the run fails
 // anyway once all checks are through.
 //
-const validEntries = entries.filter(({filename, data}) => {
+const validEntries = entries.filter((entry): entry is ValidFile => {
   try {
-    validateEntry(data, filename);
+    validateEntry(entry.data, entry.filename);
     return true;
   } catch (err) {
-    reportError(err);
+    reportError(err as Error);
     return false;
   }
 });
 
 // lookup used to resolve `related` ids to title/quadrant/ring
-const entryByFilename = {};
+const entryByFilename: Record<string, EntrySummary> = {};
 validEntries.forEach(({filename, data}) => {
   entryByFilename[filename] = {
     title: data.page.title,
@@ -97,7 +110,7 @@ validEntries.forEach(({filename, data}) => {
   try {
     validateForwardOnly(filename, data.config.ring, historyByFilename[filename]);
   } catch (err) {
-    reportError(err);
+    reportError(err as Error);
   }
 });
 
@@ -153,10 +166,10 @@ validEntries.forEach( function( {filename, data} ) {
 
   /**
    * Retrieves the filename (name without suffix .toml)
-   * @param {string} filepath
+   * @param filepath
    * @returns filename as string
    */
-  function getFilename(filepath) {
+  function getFilename(filepath: string): string {
         const extension = ".toml";
         const filename = path.basename(filepath, extension);
         return filename;
