@@ -2,7 +2,7 @@
 
 <!-- canvas-meta: branch=feature/app-typescript; lang=en; phase=final; created=2026-11-30; updated=2026-11-30 -->
 
-![Action Canvas](feature-app-typescript.svg)
+![Action Canvas](feature-app-typescript.png)
 
 ## Measure
 - Move app and pipeline to TypeScript

@@ -2,7 +2,7 @@
 
 <!-- canvas-meta: branch=feature/npm-clean; lang=en; phase=final; created=2026-11-30; updated=2026-11-30 -->
 
-![Action Canvas](feature-npm-clean.svg)
+![Action Canvas](feature-npm-clean.png)
 
 ## Measure
 - npm run clean
