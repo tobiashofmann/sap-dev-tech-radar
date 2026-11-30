@@ -44,6 +44,7 @@
     "start-old": "browser-sync old -w",
     "build:app": "npm --prefix app run build",
     "test:app": "npm --prefix app test",
+    "test:e2e": "npm run conv && npm run build:app && npm --prefix app run test:e2e",
     "conv": "node index.ts && node publish-old.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "test:coverage": "c8 node --test \"test/**/*.test.ts\"",

@@ -12,10 +12,11 @@ what's still missing.
   generated detail pages, and the Vue app JSON (`radar/data.json`); and, for `index.ts`
   itself, an end-to-end run against a fixture `definitions/` directory in an isolated temp
   repo, verifying the actual files it writes.
-- The **Vue app** under `app/`: unit tests of its modules and component tests of some pages.
+- The **Vue app** under `app/`: unit tests of its modules, component tests of its pages, and
+  browser tests of the built app.
 
-**Not tested**: `RadarPage.vue`, `AboutPage.vue`, `PrivacyPage.vue`, end-to-end tests in a
-browser, and the MCP server under `mcp/`.
+**Not tested**: the MCP server under `mcp/` (CI only builds it). `AboutPage.vue` and
+`PrivacyPage.vue` are only visited by a browser test.
 
 ## What is it tested with?
 
@@ -30,9 +31,9 @@ browser, and the MCP server under `mcp/`.
 - **`eslint`** (+ `@typescript-eslint/parser`, `eslint-plugin-html`, `eslint-plugin-toml`) —
   linting, not a test framework in the strict sense, but part of quality assurance
   (`npm run lint`).
-- `app/package.json` includes `playwright` as a devDependency, but without a
-  `playwright.config.*`, without test files, and without an npm script for it. **`mcp/`**
-  has no test framework set up.
+- **[Playwright](https://playwright.dev/)** (Chromium) — browser tests under `app/e2e/*.spec.ts`
+  against the built app, run via `npm run test:e2e`. They run in CI, but not as part of
+  `npm run qa`. **`mcp/`** has no test framework set up.
 
 ---
 
@@ -75,21 +76,24 @@ browser, and the MCP server under `mcp/`.
 | Open app | `radarLayout.ts` | Unit (`radarLayout.test.ts`) | ✅ present |
 | Open app | `ringColors.ts`, `trendIcons.ts` (constants only) | Unit | ❌ missing |
 | Open app | `RingPill.vue` | Component (`RingPill.test.ts`) | ✅ present |
-| Open app | `RadarPage.vue` | Component | ❌ missing |
-| Open app | Golden path: radar overview renders all entries/quadrants/rings | E2E | ❌ missing |
-| Filter technologies | Golden path: filtering by quadrant/ring | E2E | ❌ missing |
+| Open app | `RadarPage.vue`: blips, numbering, tile counts, fullscreen, jump to list | Component (`RadarPage.test.ts`) | ✅ present |
+| Open app | Golden path: radar overview renders all entries/quadrants/rings; fullscreen; List tab | E2E (`radar.spec.ts`) | ✅ present |
+| Filter technologies | `RadarPage.vue`: quadrant, ring and trend filters, search, sorting | Component (`RadarPage.test.ts`) | ✅ present |
+| Filter technologies | Golden path: filtering by quadrant/ring, searching | E2E (`radar.spec.ts`) | ✅ present |
 | Find a technology / view technology details | `sanitize.ts` | Unit (`sanitize.test.ts`) | ✅ present |
 | Find a technology / view technology details | `DetailPage.vue`: ring history, links | Component (`DetailPage.test.ts`) | ✅ present |
 | Find a technology / view technology details | `App.vue`: deep link, unknown id | Component (`App.test.ts`) | ✅ present |
-| Find a technology / view technology details | Golden path: clicking an entry → detail page | E2E | ❌ missing |
+| Find a technology / view technology details | `RadarPage.vue`: selection, tooltip, opening | Component (`RadarPage.test.ts`) | ✅ present |
+| Find a technology / view technology details | Golden path: list or blip → detail page, reload, back, deep link, show on radar | E2E (`radar.spec.ts`) | ✅ present |
 | View changes and past releases | `ChangesPage.vue`: comparing releases, filter, load error | Component (`ChangesPage.test.ts`) | ✅ present |
-| View changes and past releases | Golden path: release selector loads an archived release (`radar/releases/<version>/data.json`) | E2E | ❌ missing |
+| View changes and past releases | Golden path: Changes tab; release selector loads an archived release (`radar/releases/<version>/data.json`) | E2E (`radar.spec.ts`) | ✅ present |
 | View deprecated technologies | `DeprecatedPage.vue` | Component (`DeprecatedPage.test.ts`) | ✅ present |
+| View deprecated technologies | Golden path: Deprecated tile → page | E2E (`radar.spec.ts`) | ✅ present |
 | Get info about the app | `AboutPage.vue` | Component | ❌ missing |
 | Get info about the app | `PrivacyPage.vue` | Component | ❌ missing |
-| Get info about the app | Golden path: visiting the About page / Privacy page | E2E | ❌ missing |
+| Get info about the app | Golden path: visiting the About page / Privacy page, version in the info dialog | E2E (`radar.spec.ts`) | ✅ present |
 | (test infrastructure, no specific use case) | Test tooling: Vitest + `@vue/test-utils` | Setup | ✅ present |
-| (test infrastructure, no specific use case) | Test tooling: Playwright configuration (`playwright.config.*`, npm script) | Setup | ❌ missing (dependency present, but not set up) |
+| (test infrastructure, no specific use case) | Test tooling: Playwright (`app/playwright.config.ts`, `npm run test:e2e`) | Setup | ✅ present |
 
 ---
 
@@ -100,7 +104,7 @@ browser, and the MCP server under `mcp/`.
 | `*.ts` in the root, `test/**/*.ts` | `npm run lint:ts` (types: `npm run typecheck`) | ✅ present |
 | `definitions/**/*.toml` | `npm run lint:toml` | ✅ present |
 | `old/**/*.html` (legacy site) | `npm run lint:html` | ✅ present |
-| `app/src/**`, `app/test/**` | — (type-checked by `vue-tsc`, but no ESLint configuration for `app/`) | ❌ missing |
+| `app/src/**`, `app/test/**`, `app/e2e/**` | — (type-checked by `vue-tsc`, but no ESLint configuration for `app/`) | ❌ missing |
 | `mcp/src/**/*.ts` | — | ❌ missing (no ESLint configuration for `mcp/`) |
 
 ---
@@ -110,6 +114,6 @@ browser, and the MCP server under `mcp/`.
 | Topic | Status/Description |
 |---|---|
 | MCP server tests (`mcp/src/format.ts`, `data.ts`, `tools/getTechnology.ts`, `tools/listTechnologies.ts`, `tools/getChanges.ts`, `index.ts`) | ❌ missing — no test framework set up in `mcp/package.json` |
-| CI runs lint, type check, both test suites and the app and MCP server builds | ✅ present — `.github/workflows/ci.yml` |
+| CI runs lint, type check, all test suites and the app and MCP server builds | ✅ present — `.github/workflows/ci.yml` |
 | `index.ts` integration test | ✅ present (see the Conversion table) |
 | Coverage reporting for `app/` and `mcp/` | ❌ missing — `c8` only runs against the pipeline tests |

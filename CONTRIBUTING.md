@@ -80,6 +80,12 @@ npm run test:app
 npm run build:app
 ```
 
+The browser tests need a Chromium once (`npx playwright install chromium` in `app/`), then:
+
+```sh
+npm run test:e2e
+```
+
 ## Open a pull request
 
 If everything works and the change contains all the necessary information, you can open a pull request. Please add some information about your change to the pull request. Maybe why you are adding a technology, or why a change was done (fixing a typo, adding new links, description, change ring justification, support changed to EOL).

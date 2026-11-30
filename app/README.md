@@ -29,12 +29,20 @@ npm run build     # type check, then production build -> ../radar (static files)
 npm run preview   # serve the production build in ../radar
 npm run typecheck # vue-tsc, without building
 npm test          # Vitest unit and component tests in test/
+npm run test:e2e  # Playwright browser tests in e2e/, against the build in ../radar
 npm run docs      # API docs -> ../radar/qa/jsdoc
 ```
 
 In the repo root, `npm run dev` runs the conversion first and then starts the
 dev server. `npm run start` lints, tests, converts, builds and then opens the
 preview.
+
+## Browser tests
+
+The tests in `e2e/` run against the preview of the built app, so convert and
+build first - `npm run test:e2e` in the repo root does all three steps. Install
+the browser once with `npx playwright install chromium`. The tests derive what
+they expect from `radar/data.json`, so content changes don't break them.
 
 ## Dev server and preview
 

@@ -52,7 +52,7 @@ npm test            # node --test "test/**/*.test.ts"
 npm run test:coverage   # same, via c8 - prints a summary and writes coverage/ (html + lcov)
 ```
 
-The Vue app has its own Vitest tests in `app/test/` (`npm run test:app`).
+The Vue app has its own Vitest tests in `app/test/` (`npm run test:app`) and Playwright browser tests in `app/e2e/` (`npm run test:e2e`).
 
 ## TOML definitions layout: known delta
 

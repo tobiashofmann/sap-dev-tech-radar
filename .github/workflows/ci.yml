@@ -1,6 +1,6 @@
 # Workflow for testing SAP Development Tech Radar: lint, type check, unit
-# tests, the definitions/**/*.toml -> JSON/HTML conversion, and the Vue app
-# tests and build (the build type-checks the app).
+# tests, the definitions/**/*.toml -> JSON/HTML conversion, the Vue app's tests, build
+# (which type-checks the app) and browser tests, and the MCP server build.
 # This is a check only - it never deploys anything (see techradar.yml for
 # the GitHub Pages deploy, which only runs on a published release).
 name: Test SAP Development Tech Radar
@@ -63,6 +63,14 @@ jobs:
 
       - name: Build Vue app
         run: npm run build
+        working-directory: ./app
+
+      - name: Install the browser for the browser tests
+        run: npx playwright install --with-deps chromium
+        working-directory: ./app
+
+      - name: Browser tests
+        run: npm run test:e2e
         working-directory: ./app
 
       # mcp/ shares types.d.ts, so a change to the data shape can break it

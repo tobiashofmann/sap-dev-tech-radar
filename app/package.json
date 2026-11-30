@@ -10,6 +10,7 @@
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "test:junit": "vitest run --reporter=default --reporter=junit --outputFile.junit=../radar/qa/reports/junit-app.xml",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
@@ -26,13 +27,13 @@
     "vue": "^3.5.44"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@types/d3": "^7.4.3",
     "@types/node": "^24.19.4",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vue/test-utils": "^2.6.0",
     "jsdom": "^26.1.0",
     "marked": "^18.1.2",
-    "playwright": "^1.64.1",
     "typedoc": "^0.28.20",
     "typescript": "~6.0.3",
     "vite": "^8.3.5",
