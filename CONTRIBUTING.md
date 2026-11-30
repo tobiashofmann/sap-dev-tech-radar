@@ -58,6 +58,8 @@ npm run conv
 
 If the conversion fails, something is wrong with your TOML file.
 
+To start over, `npm run clean` deletes all generated files.
+
 To preview your change (the web app in `app/` has its own dependencies):
 
 ```sh

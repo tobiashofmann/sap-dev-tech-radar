@@ -15,6 +15,7 @@ English only, for everything: code, comments, commit messages, PR descriptions, 
 ```sh
 npm i              # install dependencies
 npm run conv        # convert definitions/**/*.toml -> old/config.json + old/html/*.html + old/deprecated.html + old/releases/** + radar/data.json + radar/releases/**, then copy old/ -> radar/old/ (publish-old.ts)
+npm run clean         # delete every generated artifact (clean.ts), see below
 npm run start        # vite preview of the built ./radar (no live reload); `prestart` lints, tests, converts and builds first
 npm run dev          # vite dev server for app/ with hot module replacement; `predev` runs conv first
 npm run test          # node --test - unit tests for the TOML -> JSON/HTML conversion pipeline (test/*.test.ts)
@@ -30,6 +31,11 @@ npm run lint:html     # eslint old/**/*.html
 ```
 
 `npm run prestart` chains `lint`, `typecheck`, `test`, `test:app`, `conv` and the `app/` build, and runs automatically before `npm run start`. Dependencies of both the root and `app/` have to be installed (`npm i` in each).
+
+`npm run clean` (`clean.ts`) deletes what the build, the tests and the QA reports generate: `radar/`, `old/config.json`, `old/releases/`, the detail pages `old/html/*.html`, `.c8-tmp/`, `coverage/`, `app/test-results/`, `app/playwright-report/` and `mcp/dist/`. It works from an explicit list (not from `.gitignore`), so tracked files and `node_modules` stay - add a new kind of build output to that list and to `test/clean.test.ts`. The tbody of `old/deprecated.html` is generated too, but the file is tracked and left alone. Afterwards:
+
+- `npm run conv` and `npm run build:app` bring the site back; this is also how to regenerate the release archives, which are otherwise never rewritten. They are rebuilt from the git tags, so don't clean in a clone without them.
+- the MCP server doesn't start until `cd mcp && npm run build` (`.mcp.json` runs `mcp/dist/index.js`).
 
 There are two ways to look at the site locally:
 
