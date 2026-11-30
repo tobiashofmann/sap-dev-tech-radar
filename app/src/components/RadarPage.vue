@@ -6,7 +6,7 @@ import { RING_COLORS } from '../ringColors.ts'
 import RingPill from './RingPill.vue'
 import { sanitizeDescription, sanitizeHtml } from '../sanitize.ts'
 import { TREND_ARROWS, TRENDS } from '../trendIcons.ts'
-import type { Changes, Quadrant, RadarEntry, RadarRing, Ring } from '../../../types.ts'
+import type { Changes, Quadrant, RadarEntry, RadarRing, Ring } from '../../../types.d.ts'
 
 type SortKey = 'number' | 'title' | 'quadrant' | 'ring' | 'lastChangedRelease'
 

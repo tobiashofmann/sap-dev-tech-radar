@@ -64,3 +64,12 @@ jobs:
       - name: Build Vue app
         run: npm run build
         working-directory: ./app
+
+      # mcp/ shares types.d.ts, so a change to the data shape can break it
+      - name: Install MCP server dependencies
+        run: npm ci
+        working-directory: ./mcp
+
+      - name: Build MCP server
+        run: npm run build
+        working-directory: ./mcp

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import type { RadarEntry, ReleaseData } from '../../types.ts'
+import type { RadarEntry, ReleaseData } from '../../types.d.ts'
 import RadarPage from './components/RadarPage.vue'
 import DetailPage from './components/DetailPage.vue'
 import PrivacyPage from './components/PrivacyPage.vue'

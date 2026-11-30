@@ -5,7 +5,7 @@ import { sanitizeDescription, sanitizeHtml } from '../sanitize.ts'
 import { TREND_ARROWS } from '../trendIcons.ts'
 import { QUADRANTS, RINGS, blipPosition, ringBoundaryRadii, type Point } from '../radarLayout.ts'
 import { RING_COLORS } from '../ringColors.ts'
-import type { Quadrant, RadarEntry, Ring } from '../../../types.ts'
+import type { Quadrant, RadarEntry, Ring } from '../../../types.d.ts'
 
 /** One pill of the ring history timeline; release null = not yet released. */
 interface TimelineEntry {

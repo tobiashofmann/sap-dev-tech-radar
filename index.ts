@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import {createCONFIG, createHTML, createDeprecatedPage, validateEntry} from './convert.ts';
 import {deriveAndArchiveHistory, validateForwardOnly} from './history.ts';
 import {writeReleaseData, deriveAndArchiveReleaseData} from './release-data.ts';
-import type { Definition, EntrySummary } from './types.ts';
+import type { Definition, EntrySummary } from './types.d.ts';
 
 /** A definition file as read from disk, not validated yet. */
 interface ParsedFile {

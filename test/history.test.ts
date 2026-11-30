@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import type { ReleaseHistoryEntry } from '../types.ts';
+import type { ReleaseHistoryEntry } from '../types.d.ts';
 import {
   normalizeCase,
   normalizeParsedConfig,

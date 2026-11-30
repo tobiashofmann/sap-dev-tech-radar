@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { load } from 'js-toml';
 import { json2config } from './convert.ts';
-import type { Definition, LegacyEntry, Quadrant, ReleaseHistoryEntry, Ring } from './types.ts';
+import type { Definition, LegacyEntry, Quadrant, ReleaseHistoryEntry, Ring } from './types.d.ts';
 
 /** A git tag that marks a published release. */
 interface ReleaseTag {

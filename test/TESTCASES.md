@@ -110,6 +110,6 @@ browser, and the MCP server under `mcp/`.
 | Topic | Status/Description |
 |---|---|
 | MCP server tests (`mcp/src/format.ts`, `data.ts`, `tools/getTechnology.ts`, `tools/listTechnologies.ts`, `tools/getChanges.ts`, `index.ts`) | ❌ missing — no test framework set up in `mcp/package.json` |
-| CI runs lint, type check and both test suites | ✅ present — `.github/workflows/ci.yml` |
+| CI runs lint, type check, both test suites and the app and MCP server builds | ✅ present — `.github/workflows/ci.yml` |
 | `index.ts` integration test | ✅ present (see the Conversion table) |
 | Coverage reporting for `app/` and `mcp/` | ❌ missing — `c8` only runs against the pipeline tests |

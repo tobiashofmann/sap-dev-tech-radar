@@ -8,7 +8,7 @@ It contains the Radar, Detail, Deprecated, Changes, About and Privacy Policy
 pages, plus a release selector to view an archived release. `src/App.vue` is
 the root component (routing, data loading, header), the pages live in
 `src/components/`. The types of the radar data are shared with the
-conversion pipeline in [types.ts](../types.ts).
+conversion pipeline in [types.d.ts](../types.d.ts).
 
 ## Requirements
 

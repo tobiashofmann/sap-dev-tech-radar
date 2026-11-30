@@ -2,7 +2,7 @@
 import { ref, computed, type PropType } from 'vue'
 import RingPill from './RingPill.vue'
 import { sanitizeHtml } from '../sanitize.ts'
-import type { ChangeItem, Changes, ChangeType, RadarEntry, Ring } from '../../../types.ts'
+import type { ChangeItem, Changes, ChangeType, RadarEntry, Ring } from '../../../types.d.ts'
 
 const props = defineProps({
   /** The viewed release's entries (the "now" side of every comparison). */

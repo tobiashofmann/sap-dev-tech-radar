@@ -10,7 +10,7 @@ import {
   deriveAndArchiveReleaseData
 } from '../release-data.ts';
 import { getReleaseTags } from '../history.ts';
-import type { ReleaseData, ReleaseHistoryEntry } from '../types.ts';
+import type { ReleaseData, ReleaseHistoryEntry } from '../types.d.ts';
 import {
   REF_UI_ADOPT,
   REF_TECHNOLOGY_USE,

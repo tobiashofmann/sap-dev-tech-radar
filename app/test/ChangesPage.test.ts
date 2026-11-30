@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, test, vi } from 'vitest'
 import ChangesPage from '../src/components/ChangesPage.vue'
-import type { RadarEntry } from '../../types.ts'
+import type { RadarEntry } from '../../types.d.ts'
 import { changeItem, radarEntry } from './fixtures.ts'
 
 const current = [

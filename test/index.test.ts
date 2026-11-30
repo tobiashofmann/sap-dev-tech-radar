@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { RadarEntry, ReleaseData } from '../types.ts';
+import type { RadarEntry, ReleaseData } from '../types.d.ts';
 
 // index.ts is a top-level orchestration script (no exports, runs
 // immediately on import and writes real files relative to process.cwd()),

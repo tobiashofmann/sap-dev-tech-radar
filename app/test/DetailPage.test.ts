@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 import DetailPage from '../src/components/DetailPage.vue'
-import type { RadarEntry } from '../../types.ts'
+import type { RadarEntry } from '../../types.d.ts'
 import { radarEntry } from './fixtures.ts'
 
 function mountDetail(entry: RadarEntry) {

@@ -54,7 +54,7 @@
     "lint:ts": "eslint \"*.ts\" \"test/**/*.ts\"",
     "lint:toml": "eslint definitions/**/*.toml",
     "lint:html": "eslint old/**/*.html",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p tsconfig.types.json",
     "sbom": "node sbom.ts",
     "docs:conv": "typedoc",
     "docs:app": "npm --prefix app run docs",

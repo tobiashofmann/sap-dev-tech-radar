@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "test/**/*.ts", "../types.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "test/**/*.ts", "../types.d.ts"]
 }

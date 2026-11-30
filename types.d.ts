@@ -5,9 +5,13 @@
  *
  * The shape of a definitions/**\/*.toml file and of the radar/data.json
  * the conversion pipeline writes from it. Shared by the pipeline
- * (release-data.ts writes it) and the Vue app (app/ reads it), so both
- * sides are checked against one definition. Types only - import it with
- * `import type`. mcp/src/types.ts still mirrors the JSON shape by hand.
+ * (release-data.ts writes it), the Vue app (app/ reads it) and the MCP
+ * server (mcp/ reads it), so all sides are checked against one definition.
+ *
+ * Types only, as a declaration file: mcp/ compiles with its own rootDir and
+ * may not include a .ts file from outside it. Import it with `import type`.
+ * Declaration files are skipped by skipLibCheck, so tsconfig.types.json
+ * checks this one as part of `npm run typecheck`.
  */
 
 export type Ring = 'ADOPT' | 'USE' | 'HOLD' | 'STOP' | 'DEPRECATED';

@@ -6,7 +6,8 @@ MCP server exposing the SAP Dev Tech Radar data for querying by AI clients.
 
 The server reads `../radar/data.json`, the enriched release data the root
 conversion script writes for the Vue front end (see the root `CLAUDE.md`).
-Generate/refresh it from the repo root with:
+Its shape is typed in the repo root's `types.d.ts`, shared with the conversion
+pipeline and the web app. Generate/refresh it from the repo root with:
 
 ```bash
 npm run conv

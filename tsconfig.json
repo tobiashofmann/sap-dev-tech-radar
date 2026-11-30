@@ -14,6 +14,8 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
+    // third-party declarations aren't checked; types.d.ts is, separately
+    // (tsconfig.types.json)
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },

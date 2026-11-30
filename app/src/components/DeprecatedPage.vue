@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, type PropType } from 'vue'
 import RingPill from './RingPill.vue'
-import type { RadarEntry } from '../../../types.ts'
+import type { RadarEntry } from '../../../types.d.ts'
 
 const props = defineProps({
   /** The current draft's full entry list - filtered down to DEPRECATED ones below. */

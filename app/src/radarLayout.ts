@@ -1,4 +1,4 @@
-import type { Quadrant, RadarRing } from '../../types.ts'
+import type { Quadrant, RadarRing } from '../../types.d.ts'
 
 export interface QuadrantSector {
   name: Quadrant

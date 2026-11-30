@@ -1,4 +1,4 @@
-import type { ChangeItem, RadarEntry, ReleaseData } from '../../types.ts'
+import type { ChangeItem, RadarEntry, ReleaseData } from '../../types.d.ts'
 
 /**
  * A technology as it appears in data.json.

@@ -1,4 +1,4 @@
-import type { Ring } from '../../types.ts'
+import type { Ring } from '../../types.d.ts'
 
 /**
  * Per-ring color, per design/DESIGN.md rule 5 - keep these in one place,

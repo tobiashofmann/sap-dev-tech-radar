@@ -10,7 +10,7 @@
  */
 'use strict';
 
-import type { Definition, EntrySummary } from '../types.ts';
+import type { Definition, EntrySummary } from '../types.d.ts';
 
 /** A reference technology: its filename and parsed TOML. */
 interface Fixture {

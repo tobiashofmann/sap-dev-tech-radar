@@ -6,7 +6,7 @@
 'use strict';
 
 import fs from 'node:fs'
-import type { Definition, EntrySummary, LegacyConfig, LegacyEntry, Quadrant, ReleaseHistoryEntry, Ring } from './types.ts'
+import type { Definition, EntrySummary, LegacyConfig, LegacyEntry, Quadrant, ReleaseHistoryEntry, Ring } from './types.d.ts'
 
 /** A technology waiting to be listed on old/deprecated.html. */
 interface DeprecatedItem {

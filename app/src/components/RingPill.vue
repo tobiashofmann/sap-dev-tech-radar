@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PropType } from 'vue'
 import { RING_COLORS } from '../ringColors.ts'
-import type { Ring } from '../../../types.ts'
+import type { Ring } from '../../../types.d.ts'
 
 defineProps({
   /** The ring to label, e.g. "ADOPT" - also looked up in RING_COLORS for the pill's color. */

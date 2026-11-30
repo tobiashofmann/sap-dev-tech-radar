@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { load } from 'js-toml';
 import { getReleaseTags, getFileAtTag, listDefinitionFilesAtTag, normalizeParsedConfig } from './history.ts';
-import type { ChangeItem, Changes, ChangeType, Definition, EntrySummary, RadarEntry, Related, ReleaseData, ReleaseHistoryEntry, Ring } from './types.ts';
+import type { ChangeItem, Changes, ChangeType, Definition, EntrySummary, RadarEntry, Related, ReleaseData, ReleaseHistoryEntry, Ring } from './types.d.ts';
 
 /** A current definition file, as index.ts hands it over. */
 interface SourceEntry {
