@@ -35,7 +35,7 @@
 - Everything deleted can be generated again (release archives need the git tags).
 
 ## Resources
-- Staff: AI implementation, a few minutes of owner review (Assumption)
+- Staff: AI implementation, a few minutes of owner review
 - Costs: none
 - Access: repository write access
 
