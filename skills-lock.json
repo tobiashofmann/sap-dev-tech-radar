@@ -3,10 +3,10 @@
   "skills": {
     "action-canvas": {
       "source": "tobiashofmann/action-canvas",
-      "commit": "a26b726cad06b8cf0497aed0490eebeba3905292",
+      "commit": "261d329344efcac9bc2593288c4d38a6afffabbe",
       "sourceType": "github",
       "skillPath": "skills/action-canvas/SKILL.md",
-      "computedHash": "fa21dacd0723433ba55dd4d250debe44d746f005478a197a2f0ecc7b2c810160"
+      "computedHash": "e65683226bf446f64bf2967f9265e0942212d1de4897dc315efcce8eec8cbf5d"
     }
   }
 }
