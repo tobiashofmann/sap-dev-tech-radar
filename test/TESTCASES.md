@@ -32,8 +32,8 @@ what's still missing.
   linting, not a test framework in the strict sense, but part of quality assurance
   (`npm run lint`).
 - **[Playwright](https://playwright.dev/)** (Chromium) — browser tests under `app/e2e/*.spec.ts`
-  against the built app, run via `npm run test:e2e`. They run in CI, but not as part of
-  `npm run qa`. **`mcp/`** has no test framework set up.
+  against the built app, run via `npm run test:e2e`. They run in CI and in the deploy
+  workflow (a failure stops the deploy), but not as part of `npm run qa`. **`mcp/`** has no test framework set up.
 
 ---
 

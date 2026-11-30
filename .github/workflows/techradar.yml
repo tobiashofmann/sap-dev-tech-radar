@@ -77,6 +77,16 @@ jobs:
           # Vite's `base` so asset URLs, client-side routes and data
           # fetches all resolve under that subpath.
           RADAR_BASE_PATH: /${{ github.event.repository.name }}/
+      - name: Install the browser for the browser tests
+        run: npx playwright install --with-deps chromium
+        working-directory: ./app
+      # against the app as just built - a failing test stops the deploy
+      - name: Browser tests
+        run: npm run test:e2e
+        working-directory: ./app
+        env:
+          # the same base path as the build above
+          RADAR_BASE_PATH: /${{ github.event.repository.name }}/
       - name: Generate QA reports
         run: npm run qa
       - name: Upload artifact

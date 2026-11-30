@@ -36,7 +36,7 @@ const rowLink = (page: Page, title: string) => rows(page).getByRole('link', { na
 
 test.describe('radar overview', () => {
   test('shows every technology with its blip, list row and counts', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await expect(blips(page)).toHaveCount(onRadar.length)
     await expect(rows(page)).toHaveCount(onRadar.length)
     await expect(tileCount(page, 'Total')).toHaveText(String(data.entries.length))
@@ -47,7 +47,7 @@ test.describe('radar overview', () => {
   })
 
   test('filters by quadrant and ring', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     const filters = page.locator('.filters')
     await filters.getByRole('button', { name: sample.quadrant, exact: true }).click()
     await filters.getByRole('button', { name: sample.ring, exact: true }).click()
@@ -57,14 +57,14 @@ test.describe('radar overview', () => {
   })
 
   test('searches by title', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await page.locator('ui5-input.search input').fill(sample.title)
     const expected = onRadar.filter((e) => e.title.toLowerCase().includes(sample.title.toLowerCase()))
     await expect(rows(page)).toHaveCount(expected.length)
   })
 
   test('shows a tooltip on hover and the technology on click', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await expect(blips(page)).toHaveCount(onRadar.length)
     // blips may overlap, so address one by its search result instead of its place
     await page.locator('ui5-input.search input').fill(sample.title)
@@ -79,7 +79,7 @@ test.describe('radar overview', () => {
   })
 
   test('opens fullscreen with a legend and leaves it with Escape', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await expect(blips(page)).toHaveCount(onRadar.length)
     await page.locator('.fullscreen-toggle').click()
     await expect(page.locator('.legend-block li')).toHaveCount(onRadar.length)
@@ -89,7 +89,7 @@ test.describe('radar overview', () => {
   })
 
   test('the List tab scrolls to the list', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await page.locator('.tabs').getByRole('button', { name: 'List' }).click()
     await expect(page).toHaveURL(/#technologies$/)
     // the head of the list is already visible at the bottom edge on load, so
@@ -100,7 +100,7 @@ test.describe('radar overview', () => {
 
 test.describe('technology details', () => {
   test('opens from the list, survives a reload and goes back', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await rowLink(page, sample.title).first().click()
     const heading = page.locator('.detail-page h1')
     await expect(heading).toHaveText(sample.title)
@@ -114,7 +114,7 @@ test.describe('technology details', () => {
   })
 
   test('opens from a deep link and shows the technology on the radar again', async ({ page }) => {
-    await page.goto(`/details/${encodeURIComponent(sample.id)}`)
+    await page.goto(`./details/${encodeURIComponent(sample.id)}`)
     await expect(page.locator('.detail-page h1')).toHaveText(sample.title)
     await page.getByRole('link', { name: 'Show on full radar' }).click()
     await expect(page.locator('.side-cards ui5-card-header').first()).toHaveAttribute('subtitle-text', sample.title)
@@ -123,7 +123,7 @@ test.describe('technology details', () => {
 
 test.describe('changes and past releases', () => {
   test('lists the changes of the current release', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await page.locator('.tabs').getByRole('button', { name: 'Changes' }).click()
     await expect(page).toHaveURL(/\/changes$/)
     if (data.changes.items.length) {
@@ -137,9 +137,11 @@ test.describe('changes and past releases', () => {
     test.skip(!pastReleases.length, 'no release tags, so nothing is archived')
     const version = pastReleases.at(-1)!
     const archived = readJson<ReleaseData>(`releases/${version}/data.json`)
-    await page.goto('/')
+    await page.goto('./')
     await page.locator('.release-select').click()
-    await page.getByRole('option', { name: `Release: ${version}`, exact: true }).click()
+    // by value: right after a release is tagged, the current data carries the
+    // same label as that newest archived release
+    await page.locator(`.release-select ui5-option[value="${version}"]`).click()
     await expect(page.locator('.historical-notice')).toContainText(version)
     await expect(blips(page)).toHaveCount(archived.entries.filter((e) => e.ring !== 'DEPRECATED').length)
 
@@ -151,7 +153,7 @@ test.describe('changes and past releases', () => {
 
 test.describe('further pages', () => {
   test('lists the deprecated technologies', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await page.locator('.tile', { hasText: 'Deprecated' }).click()
     await expect(page).toHaveURL(/\/deprecated$/)
     await expect(page.locator('.deprecated-table tbody tr')).toHaveCount(deprecated.length)
@@ -162,7 +164,7 @@ test.describe('further pages', () => {
     { link: 'Privacy notice', path: 'privacy', content: '.privacy-page' }
   ]) {
     test(`reaches the ${path} page through the info dialog`, async ({ page }) => {
-      await page.goto('/')
+      await page.goto('./')
       await page.locator('.info-button').click()
       await page.getByRole('link', { name: link }).click()
       await expect(page).toHaveURL(new RegExp(`/${path}$`))
@@ -174,7 +176,7 @@ test.describe('further pages', () => {
 
   test('shows the project version in the info dialog', async ({ page }) => {
     const { version } = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }
-    await page.goto('/')
+    await page.goto('./')
     await page.locator('.info-button').click()
     await expect(page.locator('.info-grid')).toContainText(version)
   })

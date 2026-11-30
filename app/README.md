@@ -42,7 +42,9 @@ preview.
 The tests in `e2e/` run against the preview of the built app, so convert and
 build first - `npm run test:e2e` in the repo root does all three steps. Install
 the browser once with `npx playwright install chromium`. The tests derive what
-they expect from `radar/data.json`, so content changes don't break them.
+they expect from `radar/data.json`, so content changes don't break them. CI and
+the deploy workflow run them; if the build used `RADAR_BASE_PATH`, set it for
+the tests too.
 
 ## Dev server and preview
 

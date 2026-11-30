@@ -1,10 +1,13 @@
 import { defineConfig, devices } from '@playwright/test'
+import { basePath } from './basePath.ts'
 
 // Browser tests of the built app, as `vite preview` serves it from ../radar/.
 // They need a current conversion and build ("npm run conv" in the repo root,
 // then "npm run build" here) - `npm run test:e2e` in the repo root does all
-// three steps.
+// three steps. If the build used RADAR_BASE_PATH (as the deploy does), set it
+// for the tests too.
 const PORT = 4180
+const APP_URL = `http://localhost:${PORT}${basePath()}`
 
 export default defineConfig({
   testDir: './e2e',
@@ -13,7 +16,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    // ends with a slash: the tests navigate relative to it ("./changes")
+    baseURL: APP_URL,
     trace: 'retain-on-failure'
   },
   projects: [
@@ -22,7 +26,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run preview -- --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/`,
+    url: APP_URL,
     // never test against some other server that happens to be running
     reuseExistingServer: false
   }
