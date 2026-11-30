@@ -31,7 +31,7 @@
 
 ## Critical Success Factors
 - Only generated paths are deleted, from an explicit list.
-- Hand-written files in ignored folders (`design/`) survive.
+- Dependencies and local editor folders survive, although git ignores them too.
 - Everything deleted can be generated again (release archives need the git tags).
 
 ## Resources

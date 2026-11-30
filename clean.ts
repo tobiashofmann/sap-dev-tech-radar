@@ -10,8 +10,8 @@ import path from 'node:path';
 
 // Everything the build, the tests and the QA reports generate. An explicit
 // list on purpose, not "whatever .gitignore matches": ignored files also
-// include hand-written ones (design/) and installed dependencies
-// (node_modules/), which stay.
+// include installed dependencies (node_modules/) and local editor or tool
+// folders (.idea/, .continue/), which stay.
 const GENERATED = [
   './radar', // app build, data.json, release archives, old/ copy, QA reports
   './old/config.json',
