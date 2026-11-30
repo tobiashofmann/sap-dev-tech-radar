@@ -1,6 +1,6 @@
 # npm script to delete all generated artifacts of the tech radar repository
 
-<!-- canvas-meta: branch=feature/npm-clean; lang=en; phase=ongoing; created=2026-11-30; updated=2026-11-30 -->
+<!-- canvas-meta: branch=feature/npm-clean; lang=en; phase=final; created=2026-11-30; updated=2026-11-30 -->
 
 ![Action Canvas](feature-npm-clean.svg)
 
