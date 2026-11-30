@@ -15,7 +15,8 @@ English only, for everything: code, comments, commit messages, PR descriptions, 
 ```sh
 npm i              # install dependencies
 npm run conv        # convert definitions/**/*.toml -> old/config.json + old/html/*.html + old/deprecated.html + old/releases/** + radar/data.json + radar/releases/**, then copy old/ -> radar/old/ (publish-old.js)
-npm run start        # browser-sync serve ./radar with live reload, for previewing the new app locally (needs `cd app && npm run build` first)
+npm run start        # vite preview of the built ./radar (no live reload); `prestart` lints, tests, converts and builds first
+npm run dev          # vite dev server for app/ with hot module replacement; `predev` runs conv first
 npm run test          # node --test - unit tests for the TOML -> JSON/HTML conversion pipeline (test/*.test.js)
 npm run test:coverage # same, under c8 for coverage
 npm run qa            # test:coverage + test:ctrf + test:allure + docs + sbom -> radar/qa/** (see below)
@@ -25,7 +26,14 @@ npm run lint:toml     # eslint definitions/**/*.toml
 npm run lint:html     # eslint old/**/*.html
 ```
 
-`npm run prestart` chains `lint`, `test`, `conv` and the `app/` build, and runs automatically before `npm run start`.
+`npm run prestart` chains `lint`, `test`, `conv` and the `app/` build, and runs automatically before `npm run start`. Dependencies of both the root and `app/` have to be installed (`npm i` in each).
+
+There are two ways to look at the site locally:
+
+- `npm run dev` - for working on `app/`: changes under `app/src` show up immediately, no build needed. It only serves the app and the generated `radar/` JSON files, not the legacy site or `radar/qa/**`. Changes under `definitions/` need another `npm run conv`.
+- `npm run start` - for checking the production build: `vite preview` serves `radar/` (new app, `old/` copy, QA reports if generated) on port 4173 by default, with the SPA fallback for client-side routes. It has no live reload, so rebuild and reload the page after a change. Open the legacy site as `/old/` or `/old/index.html` - `/old` without the trailing slash falls back to the new app.
+
+`npm run start-old` still uses `browser-sync` to serve the `old/` source directory with live reload.
 
 Unit tests (`test/*.test.js`, using `node:test` + `node:assert/strict`, fixtures in `test/fixtures.js`) cover the pure functions in `convert.js`, `history.js` and `release-data.js` — see `test/TESTCASES.md` for a function-by-function table of what's covered and what's still missing (notably: `createCONFIG`'s happy path, `createHTML`/`createDeprecatedPage`, and anything in `app/` or `mcp/`, none of which have tests). There are two workflows: `.github/workflows/ci.yml` runs `npm run lint`, `npm test`, `npm run conv` and the `app/` build on every pull request and push to `main` (check only, never deploys); `.github/workflows/techradar.yml` is the Pages deploy (see Architecture below) and runs the tests only indirectly, via `npm run qa`.
 

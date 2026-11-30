@@ -35,7 +35,9 @@
   },
   "scripts": {
     "prestart": "npm run lint && npm run test && npm run conv && npm run build:app",
-    "start": "browser-sync radar -w --single",
+    "start": "npm --prefix app run preview -- --open",
+    "predev": "npm run conv",
+    "dev": "npm --prefix app run dev --",
     "start-old": "browser-sync old -w",
     "build:app": "npm --prefix app run build",
     "conv": "node index.js && node publish-old.js",

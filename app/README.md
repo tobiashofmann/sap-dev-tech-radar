@@ -1,17 +1,53 @@
-# SDTR front end (scaffold)
+# SDTR front end
 
-Vue 3 + Vite, with native UI5 Web Components (Fiori Horizon theme, built in
-by default) and D3 for the radar chart. See `design/DESIGN.md` and the plan
-this was built from for the rationale behind this stack choice.
+The radar's web app: Vue 3 + Vite, with native UI5 Web Components (Fiori
+Horizon theme, built in by default) and D3 for the radar chart. See
+[design/DESIGN.md](../design/DESIGN.md) for the screens it implements.
 
-This is currently a scaffold/proof of concept (`src/App.vue`) showing the
-three pieces work together in one Vite bundle - it does not yet implement
-the real A1-G screens or fetch the generated radar data from `../radar/`.
+It contains the Radar, Detail, Deprecated, Changes, About and Privacy Policy
+pages, plus a release selector to view an archived release. `src/App.vue` is
+the root component (routing, data loading, header), the pages live in
+`src/components/`.
 
-Requires Node.js 24 LTS (Node 24 or newer, see `engines` in `package.json`; `.nvmrc` selects it for nvm/fnm).
+## Requirements
+
+- Node.js 24 LTS (Node 24 or newer, see `engines` in `package.json`; `.nvmrc`
+  in the repo root selects it for nvm/fnm).
+- Dependencies installed in both places: `npm i` in the repo root and in
+  `app/`.
+- The radar data. The app fetches `radar/data.json` and `radar/releases/**`,
+  which `npm run conv` in the repo root generates from `definitions/`.
+
+## Commands
+
+Run these inside `app/`:
 
 ```sh
-npm install
-npm run dev     # local dev server
-npm run build   # production build -> ../radar/app (static files)
+npm run dev      # dev server with hot module replacement
+npm run build    # production build -> ../radar (static files)
+npm run preview  # serve the production build in ../radar
+npm run docs     # API docs -> ../radar/qa/jsdoc
 ```
+
+In the repo root, `npm run dev` runs the conversion first and then starts the
+dev server. `npm run start` lints, tests, converts, builds and then opens the
+preview.
+
+## Dev server and preview
+
+The dev server serves the app and the generated JSON files from `../radar/`
+(see `vite.config.js`). It does not serve the legacy site (`radar/old/`) or the
+QA reports (`radar/qa/`). Changes to `definitions/` show up after another
+`npm run conv` and a page reload.
+
+The preview serves everything in `../radar/` as built. It has no live reload,
+so rebuild and reload the page after a change.
+
+## Build output
+
+The build writes `index.html`, `assets/` and a `404.html` copy of `index.html`
+(the single-page-app fallback on GitHub Pages) straight into `../radar/`, next
+to the JSON files. It does not empty that directory first.
+
+The app is built to be served from `/`. To serve it from a subpath, set
+`RADAR_BASE_PATH`, as the deploy workflow does with `/<repository>/`.
