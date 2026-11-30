@@ -1,0 +1,14 @@
+{
+  // types.d.ts, the data shape shared by the pipeline, app/ and mcp/. The
+  // other configs skip declaration files (skipLibCheck), so an error in it
+  // would go unnoticed without this check - part of `npm run typecheck`.
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024"],
+    "types": [],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": false
+  },
+  "files": ["types.d.ts"]
+}

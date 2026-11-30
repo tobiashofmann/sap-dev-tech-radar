@@ -9,13 +9,20 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { load } from 'js-toml';
-import { json2config } from './convert.js';
+import { json2config } from './convert.ts';
+import type { Definition, LegacyEntry, Quadrant, ReleaseHistoryEntry, Ring } from './types.d.ts';
+
+/** A git tag that marks a published release. */
+interface ReleaseTag {
+  tag: string;
+  version: string;
+}
 
 const RELEASES_DIR = './old/releases';
 const RELEASE_TAG_PATTERN = /^\d{4}[.-]\d{1,2}$/;
-const RING_ORDER = { ADOPT: 0, USE: 1, HOLD: 2, STOP: 3, DEPRECATED: 4 };
-const CANONICAL_RINGS = ['ADOPT', 'USE', 'HOLD', 'STOP', 'DEPRECATED'];
-const CANONICAL_QUADRANTS = ['UI', 'Technology', 'Tools', 'Frameworks'];
+const RING_ORDER: Record<Ring, number> = { ADOPT: 0, USE: 1, HOLD: 2, STOP: 3, DEPRECATED: 4 };
+const CANONICAL_RINGS: readonly Ring[] = ['ADOPT', 'USE', 'HOLD', 'STOP', 'DEPRECATED'];
+const CANONICAL_QUADRANTS: readonly Quadrant[] = ['UI', 'Technology', 'Tools', 'Frameworks'];
 
 /**
  * Normalizes a single value against a canonical, case-sensitive list by
@@ -25,11 +32,10 @@ const CANONICAL_QUADRANTS = ['UI', 'Technology', 'Tools', 'Frameworks'];
  * that compares ring/quadrant strings exactly. Values that don't match any
  * canonical entry are left untouched, so real typos/garbage still surface
  * as errors elsewhere rather than being silently swallowed here.
- * @param {string} value
- * @param {string[]} canonical
- * @returns {string}
+ * @param value
+ * @param canonical
  */
-function normalizeCase(value, canonical) {
+function normalizeCase(value: string | undefined, canonical: readonly string[]): string | undefined {
   if (!value) {
     return value;
   }
@@ -41,13 +47,14 @@ function normalizeCase(value, canonical) {
  * Normalizes the ring/quadrant casing on a just-parsed historical TOML's
  * [config] table in place, against the same current CANONICAL_RINGS/
  * CANONICAL_QUADRANTS this module validates ring order with.
- * @param {*} parsed parsed TOML (mutated in place)
- * @returns {*} the same object, for chaining
+ * @param parsed parsed TOML (mutated in place)
+ * @returns the same object, for chaining
  */
-function normalizeParsedConfig(parsed) {
-  if (parsed && parsed.config) {
-    parsed.config.ring = normalizeCase(parsed.config.ring, CANONICAL_RINGS);
-    parsed.config.quadrant = normalizeCase(parsed.config.quadrant, CANONICAL_QUADRANTS);
+function normalizeParsedConfig<T>(parsed: T): T {
+  const config = (parsed as { config?: { ring?: string; quadrant?: string } } | null | undefined)?.config;
+  if (config) {
+    config.ring = normalizeCase(config.ring, CANONICAL_RINGS);
+    config.quadrant = normalizeCase(config.quadrant, CANONICAL_QUADRANTS);
   }
   return parsed;
 }
@@ -57,34 +64,32 @@ function normalizeParsedConfig(parsed) {
 // `git show <tag>:old/config.json` would always come back empty (and, before
 // the old/ vs radar/ split, `radar/config.json` never was either). Instead,
 // every past release's config.json is reconstructed from the definitions/
-// TOML files as they existed at that tag (same mapping convert.js uses for
+// TOML files as they existed at that tag (same mapping convert.ts uses for
 // the current build), which also works retroactively for releases tagged
 // before this history mechanism existed.
 
 /**
  * Normalizes a git tag (e.g. "2025.6" or "2026-06") to the canonical
  * "YYYY-MM" release version string (zero-padded, dash).
- * @param {string} tag
- * @returns {string}
+ * @param tag
  */
-function normalizeTagToVersion(tag) {
+function normalizeTagToVersion(tag: string): string {
   const [year, month] = tag.split(/[.-]/);
   return `${year}-${month.padStart(2, '0')}`;
 }
 
 /**
  * Lists all git tags that look like a published release, oldest first.
- * @returns {Array.<{tag: string, version: string}>}
  */
-function getReleaseTags() {
-  let raw;
+function getReleaseTags(): ReleaseTag[] {
+  let raw: string;
   try {
     // stderr suppressed - running outside any git repo (e.g. an isolated
     // test fixture) is a caught, expected outcome here, not something
     // that should print git's own "fatal: ..." noise to the console
     raw = execFileSync('git', ['tag', '--list'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   } catch (err) {
-    console.error('Could not read git tags, skipping release history derivation:', err.message);
+    console.error('Could not read git tags, skipping release history derivation:', (err as Error).message);
     return [];
   }
 
@@ -98,11 +103,10 @@ function getReleaseTags() {
 
 /**
  * Returns a file's content at a given git ref, or null if it didn't exist there.
- * @param {string} tag
- * @param {string} relPath path relative to the repo root, e.g. "definitions/ui/mdk.toml"
- * @returns {string|null}
+ * @param tag
+ * @param relPath path relative to the repo root, e.g. "definitions/ui/mdk.toml"
  */
-function getFileAtTag(tag, relPath) {
+function getFileAtTag(tag: string, relPath: string): string | null {
   try {
     // stderr is suppressed (not inherited) - a missing tag/path is an
     // expected, caught outcome here, not something that should print
@@ -115,10 +119,9 @@ function getFileAtTag(tag, relPath) {
 
 /**
  * Lists every definitions/**\/*.toml path that existed at a given tag.
- * @param {string} tag
- * @returns {string[]}
+ * @param tag
  */
-function listDefinitionFilesAtTag(tag) {
+function listDefinitionFilesAtTag(tag: string): string[] {
   try {
     // stderr suppressed, same reasoning as getFileAtTag() above
     const raw = execFileSync('git', ['ls-tree', '-r', '--name-only', tag, '--', 'definitions'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -127,7 +130,7 @@ function listDefinitionFilesAtTag(tag) {
       .map((line) => line.trim())
       .filter((line) => line.endsWith('.toml'));
   } catch (err) {
-    console.error(`Could not list definitions/ at tag ${tag}:`, err.message);
+    console.error(`Could not list definitions/ at tag ${tag}:`, (err as Error).message);
     return [];
   }
 }
@@ -138,13 +141,13 @@ function listDefinitionFilesAtTag(tag) {
  * old/releases/. Nothing here is authored by hand - it's all read back
  * out of the definitions/ TOML files as they existed at each release tag.
  *
- * @param {Array.<{filename: string}>} entries current definitions/**\/*.toml files
- * @returns {Object.<string, Array.<{release: string, ring: string}>>} ring history per filename, oldest first
+ * @param entries current definitions/**\/*.toml files
+ * @returns ring history per filename, oldest first
  */
-function deriveAndArchiveHistory(entries) {
+function deriveAndArchiveHistory(entries: Array<{ filename: string }>): Record<string, ReleaseHistoryEntry[]> {
   const tags = getReleaseTags();
   const currentFilenames = new Set(entries.map((e) => e.filename));
-  const historyByFilename = {};
+  const historyByFilename: Record<string, ReleaseHistoryEntry[]> = {};
   entries.forEach(({ filename }) => { historyByFilename[filename] = []; });
 
   if (tags.length === 0) {
@@ -157,7 +160,7 @@ function deriveAndArchiveHistory(entries) {
     const releaseDir = `${RELEASES_DIR}/${version}`;
     const snapshotPath = `${releaseDir}/config.json`;
     const alreadyArchived = fs.existsSync(snapshotPath);
-    const releaseEntries = [];
+    const releaseEntries: LegacyEntry[] = [];
 
     listDefinitionFilesAtTag(tag).forEach((relPath) => {
       const content = getFileAtTag(tag, relPath);
@@ -165,11 +168,12 @@ function deriveAndArchiveHistory(entries) {
         return;
       }
 
-      let parsed;
+      let parsed: Definition;
       try {
-        parsed = normalizeParsedConfig(load(content));
+        // a historical file is not validated - it is taken as it was released
+        parsed = normalizeParsedConfig(load(content)) as unknown as Definition;
       } catch (err) {
-        console.error(`Could not parse ${relPath} at tag ${tag}, skipping it for that release:`, err.message);
+        console.error(`Could not parse ${relPath} at tag ${tag}, skipping it for that release:`, (err as Error).message);
         return;
       }
 
@@ -202,11 +206,11 @@ function deriveAndArchiveHistory(entries) {
 /**
  * Throws if the current ring is earlier than the most recent released ring,
  * i.e. enforces Adopt -> Use -> Hold -> Stop -> Deprecated, forward only.
- * @param {string} filename
- * @param {string} currentRing
- * @param {Array.<{release: string, ring: string}>} history oldest first
+ * @param filename
+ * @param currentRing
+ * @param history oldest first
  */
-function validateForwardOnly(filename, currentRing, history) {
+function validateForwardOnly(filename: string, currentRing: Ring, history: ReleaseHistoryEntry[] | undefined): void {
   if (!history || history.length === 0) {
     return;
   }

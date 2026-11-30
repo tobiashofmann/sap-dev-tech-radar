@@ -58,14 +58,33 @@ npm run conv
 
 If the conversion fails, something is wrong with your TOML file.
 
-To preview your change:
+To preview your change (the web app in `app/` has its own dependencies):
 
 ```sh
 npm i
+npm --prefix app i
 npm run start
 ```
 
 The web page of the radar will open in your browser.
+
+## Change code
+
+The conversion pipeline, the web app and their tests are written in TypeScript. Before opening a pull request, run:
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run test:app
+npm run build:app
+```
+
+The browser tests need a Chromium once (`npx playwright install chromium` in `app/`), then:
+
+```sh
+npm run test:e2e
+```
 
 ## Open a pull request
 

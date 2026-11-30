@@ -4,30 +4,31 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { RadarEntry, ReleaseData } from '../types.d.ts';
 
-// index.js is a top-level orchestration script (no exports, runs
+// index.ts is a top-level orchestration script (no exports, runs
 // immediately on import and writes real files relative to process.cwd()),
 // so it can't be unit-tested by importing it. Instead this spins up an
 // isolated fixture directory (just a small definitions/ set, the HTML
 // shells it reads, and the output dirs it writes into) and runs the real
-// ./index.js against it as a subprocess with that directory as cwd, then
+// ./index.ts against it as a subprocess with that directory as cwd, then
 // inspects the artifacts it wrote.
 //
-// The real index.js (not a copy of it) is run on purpose: index.js's own
-// relative imports of convert.js/history.js/release-data.js resolve
+// The real index.ts (not a copy of it) is run on purpose: index.ts's own
+// relative imports of convert.ts/history.ts/release-data.ts resolve
 // against its *own* file location regardless of cwd, so the sibling
 // modules don't need to be copied or node_modules symlinked in - and,
 // since c8 attributes a subprocess's V8 coverage back to source by file
 // path, running the real file (instead of a copy that's deleted once the
 // test finishes) is also what lets `npm run test:coverage` count this
-// test's coverage of index.js at all.
+// test's coverage of index.ts at all.
 
-let rootDir;
+let rootDir: string;
 
 const FIXTURE_ADOPT_TOML = `
 [page]
 title = "Fixture UI Adopt"
-description = "Fixture technology for the index.js end-to-end test."
+description = "Fixture technology for the index.ts end-to-end test."
 reason = "Covers a live (non-deprecated) entry with a related id."
 support = "Supported"
 
@@ -47,7 +48,7 @@ related = ["fixture-tech-deprecated"]
 const FIXTURE_DEPRECATED_TOML = `
 [page]
 title = "Fixture Technology Deprecated"
-description = "Fixture technology for the index.js end-to-end test."
+description = "Fixture technology for the index.ts end-to-end test."
 reason = "Covers a DEPRECATED entry (deprecated.html + no old/config.json entry)."
 support = "Superseded"
 
@@ -65,22 +66,22 @@ since = "2026-06"
 `;
 
 // every fixture directory created by createFixtureRoot(), removed in after()
-const fixtureRoots = [];
+const fixtureRoots: string[] = [];
 
 /**
- * Creates an isolated fixture directory index.js can run in: the HTML
+ * Creates an isolated fixture directory index.ts can run in: the HTML
  * shells it reads, plus the given definitions/ files. Neither radar/ nor
- * old/html/ is pre-created - index.js has to create its own (gitignored)
+ * old/html/ is pre-created - index.ts has to create its own (gitignored)
  * output directories, exactly as on a fresh checkout.
- * @param {Object.<string, string>} definitions TOML content by path relative to definitions/, e.g. "ui/foo.toml"
- * @returns {string} the fixture directory
+ * @param definitions TOML content by path relative to definitions/, e.g. "ui/foo.toml"
+ * @returns the fixture directory
  */
-function createFixtureRoot(definitions) {
+function createFixtureRoot(definitions: Record<string, string>): string {
   const repoRoot = process.cwd();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdtr-index-e2e-'));
   fixtureRoots.push(dir);
 
-  // convert.js's HTML rendering needs the real template
+  // convert.ts's HTML rendering needs the real template
   fs.mkdirSync(path.join(dir, 'template'), { recursive: true });
   fs.cpSync(path.join(repoRoot, 'template/template.html'), path.join(dir, 'template/template.html'));
 
@@ -98,15 +99,14 @@ function createFixtureRoot(definitions) {
 }
 
 /**
- * Runs the real index.js with the given fixture directory as cwd.
- * @param {string} dir
- * @returns {{status: number, stderr: string}}
+ * Runs the real index.ts with the given fixture directory as cwd.
+ * @param dir
  */
-function runIndex(dir) {
+function runIndex(dir: string): { status: number | null; stderr: string } {
   // the isolated directory is not a git repo, so getReleaseTags() (used by
-  // both history.js and release-data.js) gracefully finds no tags - this
+  // both history.ts and release-data.ts) gracefully finds no tags - this
   // run always looks like a fresh checkout with no release history yet
-  const result = spawnSync(process.execPath, [path.join(process.cwd(), 'index.js')], { cwd: dir, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [path.join(process.cwd(), 'index.ts')], { cwd: dir, encoding: 'utf8' });
   return { status: result.status, stderr: result.stderr };
 }
 
@@ -125,7 +125,7 @@ after(() => {
   fixtureRoots.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true }));
 });
 
-describe('index.js: end-to-end run against a fixture definitions/ directory', () => {
+describe('index.ts: end-to-end run against a fixture definitions/ directory', () => {
   test('writes old/config.json with only the live (non-DEPRECATED) entry', () => {
     const configJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'old/config.json'), 'utf8'));
     assert.equal(configJson.entries.length, 1);
@@ -146,11 +146,12 @@ describe('index.js: end-to-end run against a fixture definitions/ directory', ()
   });
 
   test('writes radar/data.json with both entries enriched, `related` resolved, and both classified as new changes', () => {
-    const data = JSON.parse(fs.readFileSync(path.join(rootDir, 'radar/data.json'), 'utf8'));
+    const data: ReleaseData = JSON.parse(fs.readFileSync(path.join(rootDir, 'radar/data.json'), 'utf8'));
     assert.match(data.date, /^\d{4}-\d{2}-draft$/); // no matching release tag in this isolated repo
 
     assert.equal(data.entries.length, 2);
-    const live = data.entries.find((e) => e.id === 'fixture-ui-adopt');
+    const live: RadarEntry | undefined = data.entries.find((e) => e.id === 'fixture-ui-adopt');
+    assert.ok(live);
     assert.deepEqual(live.related, [
       { id: 'fixture-tech-deprecated', title: 'Fixture Technology Deprecated', quadrant: 'Technology', ring: 'DEPRECATED' }
     ]);
@@ -169,8 +170,7 @@ describe('index.js: end-to-end run against a fixture definitions/ directory', ()
 // and the Pages deploy stop) *before* anything is written for the current
 // state - not get logged while the build stays green and the bad (or a
 // missing) radar/data.json is deployed anyway.
-describe('index.js: invalid definitions fail the run before anything is written', () => {
-  // (Object.assign rather than object spread: .eslintrc.json parses as ES2015)
+describe('index.ts: invalid definitions fail the run before anything is written', () => {
   const VALID = {
     'ui/fixture-ui-adopt.toml': FIXTURE_ADOPT_TOML,
     'technology/fixture-tech-deprecated.toml': FIXTURE_DEPRECATED_TOML
@@ -179,27 +179,27 @@ describe('index.js: invalid definitions fail the run before anything is written'
   const cases = [
     {
       name: 'an unrecognized ring (casing typo)',
-      definitions: Object.assign({}, VALID, { 'ui/fixture-ui-adopt.toml': FIXTURE_ADOPT_TOML.replace('ring = "ADOPT"', 'ring = "Adopt"') }),
+      definitions: { ...VALID, 'ui/fixture-ui-adopt.toml': FIXTURE_ADOPT_TOML.replace('ring = "ADOPT"', 'ring = "Adopt"') },
       message: /"fixture-ui-adopt": ring "Adopt" must be one of/
     },
     {
       name: 'a `related` id that matches no definition file',
-      definitions: Object.assign({}, VALID, { 'ui/fixture-ui-adopt.toml': FIXTURE_ADOPT_TOML.replace('"fixture-tech-deprecated"', '"does-not-exist"') }),
+      definitions: { ...VALID, 'ui/fixture-ui-adopt.toml': FIXTURE_ADOPT_TOML.replace('"fixture-tech-deprecated"', '"does-not-exist"') },
       message: /"fixture-ui-adopt": related id "does-not-exist" does not match/
     },
     {
       name: 'a DEPRECATED entry with a malformed `since`',
-      definitions: Object.assign({}, VALID, { 'technology/fixture-tech-deprecated.toml': FIXTURE_DEPRECATED_TOML.replace('"2026-06"', '"2026-07"') }),
+      definitions: { ...VALID, 'technology/fixture-tech-deprecated.toml': FIXTURE_DEPRECATED_TOML.replace('"2026-06"', '"2026-07"') },
       message: /"fixture-tech-deprecated": since "2026-07" must match/
     },
     {
       name: 'a file that is not valid TOML',
-      definitions: Object.assign({}, VALID, { 'tools/broken.toml': '[page\ntitle = ' }),
+      definitions: { ...VALID, 'tools/broken.toml': '[page\ntitle = ' },
       message: /broken\.toml": could not be read\/parsed as TOML/
     },
     {
       name: 'a file without a [config] table',
-      definitions: Object.assign({}, VALID, { 'tools/no-config.toml': '[page]\ntitle = "No config"\n' }),
+      definitions: { ...VALID, 'tools/no-config.toml': '[page]\ntitle = "No config"\n' },
       message: /"no-config": missing \[config\] table/
     }
   ];
@@ -231,9 +231,9 @@ describe('index.js: invalid definitions fail the run before anything is written'
   });
 });
 
-// publish-old.js is, like index.js, a top-level script that works relative
+// publish-old.ts is, like index.ts, a top-level script that works relative
 // to process.cwd() - run for real against a fixture directory.
-describe('publish-old.js: copies the legacy site to radar/old/', () => {
+describe('publish-old.ts: copies the legacy site to radar/old/', () => {
   test('radar/old/ becomes a fresh copy of old/, without files left over from an earlier copy', () => {
     const dir = createFixtureRoot({
       'ui/fixture-ui-adopt.toml': FIXTURE_ADOPT_TOML,
@@ -246,7 +246,7 @@ describe('publish-old.js: copies the legacy site to radar/old/', () => {
     fs.mkdirSync(path.join(dir, 'radar/old/html'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'radar/old/html/removed-technology.html'), 'stale');
 
-    const result = spawnSync(process.execPath, [path.join(process.cwd(), 'publish-old.js')], { cwd: dir, encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [path.join(process.cwd(), 'publish-old.ts')], { cwd: dir, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
 
     for (const file of ['index.html', 'config.json', 'deprecated.html', 'html/fixture-ui-adopt.html', 'html/fixture-tech-deprecated.html']) {
@@ -261,7 +261,7 @@ describe('publish-old.js: copies the legacy site to radar/old/', () => {
 
   test('fails with a non-zero exit code when there is no old/index.html to publish', () => {
     const dir = createFixtureRoot({});
-    const result = spawnSync(process.execPath, [path.join(process.cwd(), 'publish-old.js')], { cwd: dir, encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [path.join(process.cwd(), 'publish-old.ts')], { cwd: dir, encoding: 'utf8' });
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /old\/index\.html not found/);
     assert.equal(fs.existsSync(path.join(dir, 'radar/old')), false);
@@ -271,12 +271,12 @@ describe('publish-old.js: copies the legacy site to radar/old/', () => {
 // The generated legacy pages are published on the same origin as the app
 // (radar/old/), so markup smuggled into a TOML value must come out as
 // inert text there, never as elements the browser interprets.
-describe('index.js: TOML values are escaped on the generated legacy pages', () => {
+describe('index.ts: TOML values are escaped on the generated legacy pages', () => {
   test('markup in title/description/reason/support/label and link names is not emitted as markup', () => {
     const hostile = FIXTURE_ADOPT_TOML
       .replace('title = "Fixture UI Adopt"', 'title = "T<script>window.pwnedTitle=1</script>"')
       // (function replacer: "$&" must reach the TOML literally, not be expanded by this .replace() itself)
-      .replace('description = "Fixture technology for the index.js end-to-end test."', () => `description = "line one<br>line two<img src=x onerror='window.pwnedDesc=1'> costs $& more"`)
+      .replace('description = "Fixture technology for the index.ts end-to-end test."', () => `description = "line one<br>line two<img src=x onerror='window.pwnedDesc=1'> costs $& more"`)
       .replace('support = "Supported"', `support = "S<svg onload='window.pwnedSupport=1'>"`)
       .replace('Homepage = "https://example.com/fixture-ui-adopt"', `"N<b onmouseover='x()'>" = "https://example.com/a'onclick='x()"`);
     const hostileDeprecated = FIXTURE_DEPRECATED_TOML.replace('label = "FxTechDep"', 'label = "L<img src=x onerror=1>"');

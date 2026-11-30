@@ -6,19 +6,31 @@
 'use strict';
 
 import fs from 'node:fs'
+import type { Definition, EntrySummary, LegacyConfig, LegacyEntry, Quadrant, ReleaseHistoryEntry, Ring } from './types.d.ts'
+
+/** A technology waiting to be listed on old/deprecated.html. */
+interface DeprecatedItem {
+  title: string;
+  quadrant: Quadrant;
+  since: string | undefined;
+  link: string;
+}
+
+/** Lookup for resolving `related` ids. */
+type EntryLookup = Record<string, EntrySummary>;
 
 // config file for tech radar
 let configJson = createConfigJson();
 
 // list for deprecated technologies
-let deprecatedList = [];
+let deprecatedList: DeprecatedItem[] = [];
 
-const VALID_RINGS = ["ADOPT", "USE", "HOLD", "STOP", "DEPRECATED"];
-const VALID_QUADRANTS = ["Tools", "Frameworks", "UI", "Technology"];
+const VALID_RINGS: readonly string[] = ["ADOPT", "USE", "HOLD", "STOP", "DEPRECATED"];
+const VALID_QUADRANTS: readonly string[] = ["Tools", "Frameworks", "UI", "Technology"];
 
 // Tags a [page] text (description, reason, recommendation) may use on the
 // generated legacy pages - attribute-less formatting only. Mirrors the
-// app's allow-list (app/src/sanitize.js) except for <a>: a link needs an
+// app's allow-list (app/src/sanitize.ts) except for <a>: a link needs an
 // attribute, and nothing with attributes is let through here; references
 // belong in [links] instead.
 const RICH_TEXT_TAGS = ["br", "b", "i", "em", "strong", "ul", "ol", "li"];
@@ -28,14 +40,12 @@ const RICH_TEXT_TAG_PATTERN = new RegExp(`&lt;(/?)(${RICH_TEXT_TAGS.join("|")})\
  * Escapes a value for use as HTML text or inside a quoted HTML attribute.
  * definitions/**\/*.toml content is reviewed, but that review is a content
  * check, not a security review - and the generated pages are published on
- * the same origin as the Vue app (radar/old/, see publish-old.js), so
+ * the same origin as the Vue app (radar/old/, see publish-old.ts), so
  * nothing from a TOML file may reach them as markup unchecked.
  * An already-written character reference (&amp;, &#39;, ...) is kept as it
  * is rather than escaped a second time.
- * @param {*} value
- * @returns {string}
  */
-function escapeHtml(value) {
+function escapeHtml(value: unknown): string {
   return String(value === undefined || value === null ? "" : value)
     .replace(/&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#[0-9]+|#x[0-9a-fA-F]+);)/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -50,11 +60,9 @@ function escapeHtml(value) {
  * attribute-less tags in RICH_TEXT_TAGS are turned back into markup. Any
  * other tag, and any tag carrying attributes, stays visible as text
  * instead of being interpreted by the browser.
- * @param {*} value
- * @returns {string}
  */
-function renderRichText(value) {
-  return escapeHtml(value).replace(RICH_TEXT_TAG_PATTERN, (match, open, tag, close) => `<${open}${tag.toLowerCase()}${close}>`);
+function renderRichText(value: unknown): string {
+  return escapeHtml(value).replace(RICH_TEXT_TAG_PATTERN, (match: string, open: string, tag: string, close: string) => `<${open}${tag.toLowerCase()}${close}>`);
 }
 
 /**
@@ -62,19 +70,24 @@ function renderRichText(value) {
  * tables exist, ring/quadrant are one of the exact allowed values, a
  * DEPRECATED entry carries a well-formed `since`, and every [links]
  * value is an http(s) URL. Pure (no I/O, no module
- * state), so index.js can run it over every entry up front - before any
+ * state), so index.ts can run it over every entry up front - before any
  * output file is written, for the legacy site and the Vue app's
  * radar/data.json alike - and createCONFIG() still calls it itself.
- * @param {*} tomlAsJson parsed TOML
- * @param {string} filename
+ * Only the rules above are checked - the remaining fields of
+ * Definition are taken on trust.
+ *
+ * @param input parsed TOML
+ * @param filename
  * @throws {Error} describing the first rule the entry breaks
  */
-function validateEntry(tomlAsJson, filename) {
+function validateEntry(input: unknown, filename: string): asserts input is Definition {
+  const parsed = input as Record<string, unknown> | null | undefined;
   for (const table of ["page", "config"]) {
-    if (!tomlAsJson || typeof tomlAsJson[table] !== "object" || tomlAsJson[table] === null) {
+    if (!parsed || typeof parsed[table] !== "object" || parsed[table] === null) {
       throw new Error(`"${filename}": missing [${table}] table`);
     }
   }
+  const tomlAsJson = input as Definition;
 
   // getQuadrant/getRing silently default to 0 for an unrecognized value,
   // so a typo like ring = "Adopt" would otherwise be mis-filed without
@@ -88,7 +101,7 @@ function validateEntry(tomlAsJson, filename) {
 
   if (tomlAsJson.config.ring === "DEPRECATED") {
     const since = tomlAsJson.config.since;
-    if (!/^\d{4}-(06|12)$/.test(since)) {
+    if (!/^\d{4}-(06|12)$/.test(String(since))) {
       throw new Error(`"${filename}": since "${since}" must match YYYY-06 or YYYY-12 (e.g. "2026-06")`);
     }
   }
@@ -103,12 +116,12 @@ function validateEntry(tomlAsJson, filename) {
   }
 }
 
-  /**
-   * convert toml to JSON
-   * @param {JSON} tomlAsJson
-   * @param {string} filename
-   */
-function createCONFIG(tomlAsJson, filename) {
+/**
+ * convert toml to JSON
+ * @param tomlAsJson parsed TOML, validated here
+ * @param filename
+ */
+function createCONFIG(tomlAsJson: unknown, filename: string): void {
 
   validateEntry(tomlAsJson, filename);
 
@@ -132,14 +145,14 @@ function createCONFIG(tomlAsJson, filename) {
 
 }
 
- /**
-   * convert toml to HTML
-   * @param {JSON} tomlAsJson
-   * @param {string} filename
-   * @param {Object.<string, {title: string, quadrant: string, ring: string}>} [entryByFilename] lookup for resolving `related` ids
-   * @param {Array.<{release: string, ring: string}>} [releaseHistory] this technology's ring per past release, oldest first
-   */
-function createHTML(tomlAsJson, filename, entryByFilename, releaseHistory) {
+/**
+ * convert toml to HTML
+ * @param tomlAsJson
+ * @param filename
+ * @param entryByFilename lookup for resolving `related` ids
+ * @param releaseHistory this technology's ring per past release, oldest first
+ */
+function createHTML(tomlAsJson: Definition, filename: string, entryByFilename?: EntryLookup, releaseHistory?: ReleaseHistoryEntry[]): void {
 
   let htmltemplate = loadHtmlTemplate();
   if (htmltemplate === -1) {
@@ -155,13 +168,13 @@ function createHTML(tomlAsJson, filename, entryByFilename, releaseHistory) {
 
   /**
    * Renders and writes a technology's detail page to old/html/<filename>.html
-   * @param {*} tomlAsJson parsed TOML
-   * @param {string|number} htmltemplate the loaded HTML template, or -1 if it could not be read (see loadHtmlTemplate())
-   * @param {string} filename
-   * @param {Object.<string, {title: string, quadrant: string, ring: string}>} [entryByFilename] lookup for resolving `related` ids
-   * @param {Array.<{release: string, ring: string}>} [releaseHistory] this technology's ring per past release, oldest first
+   * @param tomlAsJson parsed TOML
+   * @param htmltemplate the loaded HTML template, or -1 if it could not be read (see loadHtmlTemplate())
+   * @param filename
+   * @param entryByFilename lookup for resolving `related` ids
+   * @param releaseHistory this technology's ring per past release, oldest first
    */
-  function writeHtmlToFile(tomlAsJson, htmltemplate, filename, entryByFilename, releaseHistory) {
+  function writeHtmlToFile(tomlAsJson: Definition, htmltemplate: string | -1, filename: string, entryByFilename?: EntryLookup, releaseHistory?: ReleaseHistoryEntry[]): void {
 
     if (htmltemplate !== -1) {
 
@@ -177,14 +190,14 @@ function createHTML(tomlAsJson, filename, entryByFilename, releaseHistory) {
   /**
    * Replaces every %placeholder% in the HTML template with this
    * technology's data.
-   * @param {*} tomlAsJson parsed TOML
-   * @param {string} htmltemplate the loaded HTML template
-   * @param {string} filename
-   * @param {Object.<string, {title: string, quadrant: string, ring: string}>} [entryByFilename] lookup for resolving `related` ids
-   * @param {Array.<{release: string, ring: string}>} [releaseHistory] this technology's ring per past release, oldest first
-   * @returns {string} the rendered HTML
+   * @param tomlAsJson parsed TOML
+   * @param htmltemplate the loaded HTML template
+   * @param filename
+   * @param entryByFilename lookup for resolving `related` ids
+   * @param releaseHistory this technology's ring per past release, oldest first
+   * @returns the rendered HTML
    */
-  function conv2html(tomlAsJson, htmltemplate, filename, entryByFilename, releaseHistory) {
+  function conv2html(tomlAsJson: Definition, htmltemplate: string, filename: string, entryByFilename?: EntryLookup, releaseHistory?: ReleaseHistoryEntry[]): string {
     //console.log(tomlAsJson);
     //console.log(htmltemplate);
 
@@ -220,7 +233,7 @@ function createHTML(tomlAsJson, filename, entryByFilename, releaseHistory) {
     let links = "";
     for (let name in tomlAsJson.links) {
         //links += "<li><a href='" +tomlAsJson.links[name]+ "'>" +name+ "</a></li>";
-        links += "<a href='" +escapeHtml(tomlAsJson.links[name])+ "' class='list-group-item list-group-item-action link-primary'>" +escapeHtml(name)+ "</a>";
+        links += "<a href='" +escapeHtml(tomlAsJson.links![name])+ "' class='list-group-item list-group-item-action link-primary'>" +escapeHtml(name)+ "</a>";
 
     }
     htmltemplate = replacePlaceholder(htmltemplate, "%references%", links);
@@ -234,12 +247,11 @@ function createHTML(tomlAsJson, filename, entryByFilename, releaseHistory) {
   /**
    * Renders the curated "related technologies" list, resolving each
    * configured id (a filename under definitions/) to its title/quadrant/ring.
-   * @param {*} tomlAsJson
-   * @param {string} filename
-   * @param {Object.<string, {title: string, quadrant: string, ring: string}>} [entryByFilename]
-   * @returns {string}
+   * @param tomlAsJson
+   * @param filename
+   * @param entryByFilename
    */
-  function renderRelated(tomlAsJson, filename, entryByFilename) {
+  function renderRelated(tomlAsJson: Definition, filename: string, entryByFilename?: EntryLookup): string {
     const relatedIds = tomlAsJson.config.related || [];
     let html = "";
     relatedIds.forEach((id) => {
@@ -255,11 +267,10 @@ function createHTML(tomlAsJson, filename, entryByFilename, releaseHistory) {
   /**
    * Renders the ring-history timeline: one entry per past release this
    * technology was already published in, plus the current (unreleased) ring.
-   * @param {*} tomlAsJson
-   * @param {Array.<{release: string, ring: string}>} [releaseHistory] oldest first
-   * @returns {string}
+   * @param tomlAsJson
+   * @param releaseHistory oldest first
    */
-  function renderReleaseHistory(tomlAsJson, releaseHistory) {
+  function renderReleaseHistory(tomlAsJson: Definition, releaseHistory?: ReleaseHistoryEntry[]): string {
     let html = "";
     (releaseHistory || []).forEach(({ release, ring }) => {
       html += "<li class='list-group-item'>" +escapeHtml(release)+ ": <b>" +escapeHtml(ring)+ "</b></li>";
@@ -271,11 +282,11 @@ function createHTML(tomlAsJson, filename, entryByFilename, releaseHistory) {
   /**
    * Maps a ring to the Bootstrap color class used to highlight it on a
    * technology's detail page.
-   * @param {string} ring
-   * @returns {string|undefined} the Bootstrap class, or undefined for a ring with no mapped color (e.g. DEPRECATED)
+   * @param ring
+   * @returns the Bootstrap class, or undefined for a ring with no mapped color (e.g. DEPRECATED)
    */
-  function getReplaceColor(ring) {
-      const bootstrapColor = {
+  function getReplaceColor(ring: Ring): string | undefined {
+      const bootstrapColor: Partial<Record<Ring, string>> = {
         ADOPT: "text-bg-success",
         USE: "text-bg-primary",
         HOLD: "text-bg-warning",
@@ -287,22 +298,23 @@ function createHTML(tomlAsJson, filename, entryByFilename, releaseHistory) {
   /**
    * Replaces placeholder in htmltemplate with value
    *
-   * @param {string} htmltemplate html template with placeholder
-   * @param {string} placeholder e.g. %title%
-   * @param {string} value value to be inserted, already escaped/rendered for HTML by the caller
+   * @param htmltemplate html template with placeholder
+   * @param placeholder e.g. %title%
+   * @param value value to be inserted, already escaped/rendered for HTML by the caller
+   *   (undefined is inserted as the text "undefined", see getReplaceColor())
    * @returns htmlplaceholder with replaced text
    */
-  function replacePlaceholder(htmltemplate, placeholder, value) {
+  function replacePlaceholder(htmltemplate: string, placeholder: string, value: string | undefined): string {
     // a replacer function, not the value itself: a plain string would have
     // "$&", "$1", "$$" etc. in the content interpreted as replacement patterns
-    return htmltemplate.replaceAll(placeholder, () => value);
+    return htmltemplate.replaceAll(placeholder, () => String(value));
   }
 
   /**
    * Load HTML template file
-   * @returns {string|number} the template's content, or -1 if it could not be read
+   * @returns the template's content, or -1 if it could not be read
    */
-  function loadHtmlTemplate() {
+  function loadHtmlTemplate(): string | -1 {
     try {
         const path = "./template/template.html";
         const htmlTemplate = fs.readFileSync(path, 'utf8');
@@ -318,10 +330,9 @@ function createHTML(tomlAsJson, filename, entryByFilename, releaseHistory) {
 /**
  * Create base config JSON
  * Automatically sets the date value to current Year and Month
- * @returns {{date: string, entries: object[]}}
  */
-function createConfigJson() {
-  let configJson = {
+function createConfigJson(): LegacyConfig {
+  let configJson: LegacyConfig = {
       "date": new Date().getUTCFullYear() + "." + new Date().toLocaleString('en', {month: '2-digit'}),
       "entries": []
   }
@@ -332,9 +343,9 @@ function createConfigJson() {
 /**
  * Writes the in-memory config JSON (built up across all non-DEPRECATED
  * entries processed so far) to old/config.json.
- * @param {{date: string, entries: object[]}} configJson
+ * @param configJson
  */
-function writeConfigJson2File(configJson) {
+function writeConfigJson2File(configJson: LegacyConfig): void {
   const path = "./old/config.json";
 
   fs.writeFileSync(path, JSON.stringify(configJson));
@@ -351,11 +362,10 @@ function writeConfigJson2File(configJson) {
    *   active = true
    *   moved = 0
    *   link = "./detail.html"
-   * @param {*} data parsed TOML
-   * @param {string} filename
-   * @returns {{quadrant: number, ring: number, label: string, active: boolean, moved: number, link: string}}
+   * @param data parsed TOML
+   * @param filename
    */
-    function json2config(data, filename) {
+    function json2config(data: Definition, filename: string): LegacyEntry {
       const url = "./html/" + filename + ".html";
       let config = {
           "quadrant": getQuadrant(data.config.quadrant),
@@ -377,10 +387,10 @@ function writeConfigJson2File(configJson) {
    * "Frameworks" - 1
    * "UI" - 2
    * "Technology" - 3
-   * @param {string} value Quadrant as string
+   * @param value Quadrant as string
    * @returns quadrant as int
    */
-  function getQuadrant(value) {
+  function getQuadrant(value: string): number {
     switch (value) {
         case "Tools":
             return 0;
@@ -403,10 +413,10 @@ function writeConfigJson2File(configJson) {
    * "HOLD" - 2
    * "STOP" - 3
    * "DEPRECATED" - 4 (for completeness, though not used in radar)
-   * @param {string} value Ring as string
+   * @param value Ring as string
    * @returns ring as int
    */
-  function getRing(value) {
+  function getRing(value: string): number {
     switch (value) {
         case "ADOPT":
             return 0;
@@ -427,7 +437,7 @@ function writeConfigJson2File(configJson) {
 /**
  * Create the deprecated technologies page
  */
-function createDeprecatedPage() {
+function createDeprecatedPage(): void {
   const path = "./old/deprecated.html";
   let html = fs.readFileSync(path, 'utf8');
 

@@ -24,18 +24,18 @@ const ALLOWED_ATTR = ['href', 'target', 'rel']
  * narrow tag/attribute set CLAUDE.md documents as intended (see the
  * module comment above for why this matters despite the content being
  * reviewed/voted-on, not raw user input).
- * @param {string} html
- * @returns {string} sanitized HTML
+ * @param html
+ * @returns sanitized HTML
  */
-export function sanitizeHtml(html) {
+export function sanitizeHtml(html: string | null | undefined): string {
   return DOMPurify.sanitize(html ?? '', { ALLOWED_TAGS, ALLOWED_ATTR })
 }
 
 /**
  * sanitizeHtml() under its original name, for `[page].description`.
- * @param {string} html
- * @returns {string} sanitized HTML
+ * @param html
+ * @returns sanitized HTML
  */
-export function sanitizeDescription(html) {
+export function sanitizeDescription(html: string | null | undefined): string {
   return sanitizeHtml(html)
 }

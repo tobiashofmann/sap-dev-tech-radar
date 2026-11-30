@@ -1,0 +1,19 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "convert.ts",
+    "history.ts",
+    "release-data.ts",
+    "index.ts",
+    "sbom.ts",
+    "types.d.ts"
+  ],
+  "out": "./radar/qa/jsdoc/conv",
+  "name": "SDTR conversion pipeline",
+  "readme": "none",
+  "excludeInternal": false,
+  "excludeNotDocumented": false,
+  "validation": {
+    "notExported": false
+  }
+}

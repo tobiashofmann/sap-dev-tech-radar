@@ -1,10 +1,11 @@
-<script setup>
-import { computed } from 'vue'
+<script setup lang="ts">
+import { computed, type PropType } from 'vue'
 import RingPill from './RingPill.vue'
+import type { RadarEntry } from '../../../types.d.ts'
 
 const props = defineProps({
   /** The current draft's full entry list - filtered down to DEPRECATED ones below. */
-  entries: { type: Array, required: true }
+  entries: { type: Array as PropType<RadarEntry[]>, required: true }
 })
 const emit = defineEmits([
   /** Fired when the "Radar" breadcrumb link is clicked, to return to the radar view. */
