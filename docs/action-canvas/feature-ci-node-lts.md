@@ -2,7 +2,7 @@
 
 <!-- canvas-meta: branch=feature/ci-node-lts; lang=en; phase=ongoing; created=2026-11-20; updated=2026-11-20 -->
 
-![Action Canvas](feature-ci-node-lts.svg)
+![Action Canvas](feature-ci-node-lts.png)
 
 ## Measure
 - Node.js 24 LTS for CI and local builds

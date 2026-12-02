@@ -1,0 +1,23 @@
+{
+  // The conversion pipeline and its tests. Node runs these .ts files
+  // directly (built-in type stripping), so nothing is emitted - `tsc` only
+  // type-checks (`npm run typecheck`).
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    // what Node's type stripping requires
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    // third-party declarations aren't checked; types.d.ts is, separately
+    // (tsconfig.types.json)
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["*.ts", "test/**/*.ts"]
+}

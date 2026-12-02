@@ -1,6 +1,8 @@
 {
   "recommendations": [
-    "connor4312.nodejs-testing",
-    "ryanluker.vscode-coverage-gutters"
+    "ryanluker.vscode-coverage-gutters",
+    "vitest.explorer",
+    "ms-playwright.playwright",
+    "Vue.volar"
   ]
 }

@@ -32,7 +32,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # history.js derives release history from git tags and reads
+          # history.ts derives release history from git tags and reads
           # definitions/**/*.toml as it existed at each tag (git show/git
           # ls-tree) - it needs the full history and all tags, not a
           # shallow clone (same as ci.yml). Without this, the deployed
@@ -73,9 +73,21 @@ jobs:
         working-directory: ./app
         env:
           # GitHub Pages serves this project site under /<repository>/,
-          # not at the domain root - app/vite.config.js reads this as
+          # not at the domain root - app/vite.config.ts reads this as
           # Vite's `base` so asset URLs, client-side routes and data
           # fetches all resolve under that subpath.
+          RADAR_BASE_PATH: /${{ github.event.repository.name }}/
+      - name: Install the browser for the browser tests
+        run: npx playwright install --with-deps chromium
+        working-directory: ./app
+      # against the app as just built - a failing test stops the deploy.
+      # The app's test:e2e only runs Playwright against ./radar, so it has to
+      # stay after the conversion and the build above.
+      - name: Browser tests
+        run: npm run test:e2e
+        working-directory: ./app
+        env:
+          # the same base path as the build above
           RADAR_BASE_PATH: /${{ github.event.repository.name }}/
       - name: Generate QA reports
         run: npm run qa

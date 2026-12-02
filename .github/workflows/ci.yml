@@ -1,5 +1,6 @@
-# Workflow for testing SAP Development Tech Radar: lint, unit tests, the
-# definitions/**/*.toml -> JSON/HTML conversion, and the Vue app build.
+# Workflow for testing SAP Development Tech Radar: lint, type check, unit
+# tests, the definitions/**/*.toml -> JSON/HTML conversion, the Vue app's tests, build
+# (which type-checks the app) and browser tests, and the MCP server build.
 # This is a check only - it never deploys anything (see techradar.yml for
 # the GitHub Pages deploy, which only runs on a published release).
 name: Test SAP Development Tech Radar
@@ -17,7 +18,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # history.js derives release history from git tags and reads
+          # history.ts derives release history from git tags and reads
           # definitions/**/*.toml as it existed at each tag (git show/git
           # ls-tree) - it needs the full history and all tags, not a
           # shallow clone, for both the conversion and its own tests to
@@ -36,6 +37,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Type check
+        run: npm run typecheck
+
       - name: Test
         run: npm test
 
@@ -53,6 +57,27 @@ jobs:
         run: npm ci
         working-directory: ./app
 
+      - name: Test Vue app
+        run: npm test
+        working-directory: ./app
+
       - name: Build Vue app
         run: npm run build
         working-directory: ./app
+
+      - name: Install the browser for the browser tests
+        run: npx playwright install --with-deps chromium
+        working-directory: ./app
+
+      - name: Browser tests
+        run: npm run test:e2e
+        working-directory: ./app
+
+      # mcp/ shares types.d.ts, so a change to the data shape can break it
+      - name: Install MCP server dependencies
+        run: npm ci
+        working-directory: ./mcp
+
+      - name: Build MCP server
+        run: npm run build
+        working-directory: ./mcp

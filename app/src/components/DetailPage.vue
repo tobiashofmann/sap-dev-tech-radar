@@ -1,16 +1,29 @@
-<script setup>
-import { computed } from 'vue'
+<script setup lang="ts">
+import { computed, type PropType } from 'vue'
 import RingPill from './RingPill.vue'
-import { sanitizeDescription, sanitizeHtml } from '../sanitize.js'
-import { TREND_ARROWS } from '../trendIcons.js'
-import { QUADRANTS, RINGS, blipPosition, ringBoundaryRadii } from '../radarLayout.js'
-import { RING_COLORS } from '../ringColors.js'
+import { sanitizeDescription, sanitizeHtml } from '../sanitize.ts'
+import { TREND_ARROWS } from '../trendIcons.ts'
+import { QUADRANTS, RINGS, blipPosition, ringBoundaryRadii, type Point } from '../radarLayout.ts'
+import { RING_COLORS } from '../ringColors.ts'
+import type { Quadrant, RadarEntry, Ring } from '../../../types.d.ts'
+
+/** One pill of the ring history timeline; release null = not yet released. */
+interface TimelineEntry {
+  release: string | null
+  ring: Ring
+  isNow: boolean
+}
+
+/** Another technology of the same quadrant on the position excerpt. */
+interface OtherBlip extends Point {
+  id: string
+}
 
 const props = defineProps({
-  /** The technology being shown (release-data.js's enriched shape: page data, ring, releaseHistory, related, ...). */
-  entry: { type: Object, required: true },
+  /** The technology being shown (release-data.ts's enriched shape: page data, ring, releaseHistory, related, ...). */
+  entry: { type: Object as PropType<RadarEntry>, required: true },
   /** The full current entry list, for resolving `related` ids to their own detail pages. */
-  allEntries: { type: Array, required: true }
+  allEntries: { type: Array as PropType<RadarEntry[]>, required: true }
 })
 const emit = defineEmits([
   /** Fired when the "Radar" breadcrumb link is clicked, to return to the radar view. */
@@ -24,9 +37,10 @@ const emit = defineEmits([
 // most recent ring transition: the ring right before it, and the release
 // it happened in (null = happened in the current, not-yet-released draft)
 const lastChange = computed(() => {
-  const sequence = [...props.entry.releaseHistory, { release: null, ring: props.entry.ring }]
-  let previousRing = null
-  let release = null
+  const sequence: Array<{ release: string | null; ring: Ring }> =
+    [...props.entry.releaseHistory, { release: null, ring: props.entry.ring }]
+  let previousRing: Ring | null = null
+  let release: string | null = null
   for (let i = 1; i < sequence.length; i++) {
     if (sequence[i].ring !== sequence[i - 1].ring) {
       previousRing = sequence[i - 1].ring
@@ -46,7 +60,7 @@ const referenceLinks = computed(() =>
   props.entry.links.filter((l) => l.name !== 'Ring proposal & vote')
 )
 
-function hostnameOf(url) {
+function hostnameOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, '')
   } catch {
@@ -60,7 +74,7 @@ function hostnameOf(url) {
 // dateless "current" entry - so a stable technology just shows its real
 // release history with the last pill tagged "now".
 const MAX_TIMELINE_ENTRIES = 5
-const timelineEntries = computed(() => {
+const timelineEntries = computed((): TimelineEntry[] => {
   const history = props.entry.releaseHistory
   const lastHistoryRing = history.length ? history[history.length - 1].ring : null
   const entries =
@@ -74,7 +88,7 @@ const timelineEntries = computed(() => {
 // rejects those for current definitions, but an archived release is
 // rendered as it was published) - fall back to no tint instead of
 // throwing and taking the whole detail page down with it.
-function hexToRgba(hex, alpha) {
+function hexToRgba(hex: string | undefined, alpha: number): string {
   if (!hex) {
     return 'transparent'
   }
@@ -82,7 +96,7 @@ function hexToRgba(hex, alpha) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`
 }
 
-function ringChipStyle(ring) {
+function ringChipStyle(ring: Ring) {
   const color = RING_COLORS[ring]
   return { color, borderColor: color, background: hexToRgba(color, 0.12) }
 }
@@ -111,7 +125,7 @@ const MAX_R = 190
 // grey, HOLD/ADOPT white
 const RING_BAND_GREY = '#f5f6f7'
 const RING_BAND_WHITE = '#fff'
-const QUADRANT_ORIGIN = {
+const QUADRANT_ORIGIN: Record<Quadrant, Point> = {
   UI: { x: BOX, y: BOX },
   Technology: { x: 0, y: BOX },
   Frameworks: { x: 0, y: 0 },
@@ -128,7 +142,7 @@ const positionOnRadar = computed(() => {
 
   const angleMin = quadrant.radial_min * Math.PI
   const angleMax = quadrant.radial_max * Math.PI
-  const point = (angle, r) => ({ x: origin.x + r * Math.cos(angle), y: origin.y + r * Math.sin(angle) })
+  const point = (angle: number, r: number): Point => ({ x: origin.x + r * Math.cos(angle), y: origin.y + r * Math.sin(angle) })
 
   // Alternating ring-band fills (design mock: STOP/USE light grey, HOLD/
   // ADOPT white), one full wedge per ring drawn outside-in so each
@@ -153,7 +167,7 @@ const positionOnRadar = computed(() => {
       const pos = blipPosition(e.id, e.quadrant, e.ring, MAX_R)
       return pos ? { id: e.id, x: origin.x + pos.x, y: origin.y + pos.y } : null
     })
-    .filter(Boolean)
+    .filter((blip): blip is OtherBlip => Boolean(blip))
 
   return {
     ringWedges,
@@ -197,7 +211,7 @@ const positionOnRadar = computed(() => {
         <ui5-card class="what-to-do-card" :style="whatToDoStyle">
           <ui5-card-header slot="header" title-text="What to do"></ui5-card-header>
           <div class="card-body">
-            <!-- v-html, not {{ }}: reason/recommendation may contain <br> line breaks (see sanitize.js) -->
+            <!-- v-html, not {{ }}: reason/recommendation may contain <br> line breaks (see sanitize.ts) -->
             <p class="recommendation" v-html="sanitizeHtml(entry.recommendation)"></p>
             <p v-if="entry.reason !== entry.recommendation || voteLink" class="meta-line">
               <template v-if="entry.reason !== entry.recommendation">Reason: <span v-html="sanitizeHtml(entry.reason)"></span></template>

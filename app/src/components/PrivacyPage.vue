@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 defineEmits([
   /** Fired when the "Radar" breadcrumb link is clicked, to return to the radar view. */
   'back'

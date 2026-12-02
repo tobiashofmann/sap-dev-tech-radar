@@ -8,11 +8,15 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:junit": "vitest run --reporter=default --reporter=junit --outputFile.junit=../radar/qa/reports/junit-app.xml",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "docs:js": "jsdoc -c jsdoc.json",
-    "docs:vue": "vue-docgen \"src/**/*.vue\" ../radar/qa/jsdoc/app-vue && node render-docs-html.js ../radar/qa/jsdoc/app-vue",
-    "docs": "npm run docs:js && npm run docs:vue"
+    "docs:ts": "typedoc",
+    "docs:vue": "vue-docgen \"src/**/*.vue\" ../radar/qa/api/app-vue && node render-docs-html.ts ../radar/qa/api/app-vue",
+    "docs": "npm run docs:ts && npm run docs:vue"
   },
   "dependencies": {
     "@ui5/webcomponents": "^2.28.1",
@@ -23,11 +27,18 @@
     "vue": "^3.5.44"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "@types/d3": "^7.4.3",
+    "@types/node": "^24.19.4",
     "@vitejs/plugin-vue": "^6.0.10",
-    "jsdoc": "^4.0.5",
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^26.1.0",
     "marked": "^18.1.2",
-    "playwright": "^1.64.1",
+    "typedoc": "^0.28.20",
+    "typescript": "~6.0.3",
     "vite": "^8.3.5",
-    "vue-docgen-cli": "^4.79.0"
+    "vitest": "^5.1.2",
+    "vue-docgen-cli": "^4.79.0",
+    "vue-tsc": "^3.3.14"
   }
 }

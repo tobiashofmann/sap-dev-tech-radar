@@ -1,25 +1,26 @@
-<script setup>
-import { ref, computed } from 'vue'
+<script setup lang="ts">
+import { ref, computed, type PropType } from 'vue'
 import RingPill from './RingPill.vue'
-import { sanitizeHtml } from '../sanitize.js'
+import { sanitizeHtml } from '../sanitize.ts'
+import type { ChangeItem, Changes, ChangeType, RadarEntry, Ring } from '../../../types.d.ts'
 
 const props = defineProps({
   /** The viewed release's entries (the "now" side of every comparison). */
-  entries: { type: Array, required: true },
+  entries: { type: Array as PropType<RadarEntry[]>, required: true },
   /** Precomputed vs the immediately preceding release: {previousRelease, items}. */
-  changes: { type: Object, required: true },
+  changes: { type: Object as PropType<Changes>, required: true },
   /** The viewed release's own date/version label. */
   releaseDate: { type: String, required: true },
   /** The header search box's current value, used to filter the changes table too. */
   searchQuery: { type: String, default: '' },
   /** Version strings, newest first - populates the "compare with" dropdown. */
-  pastReleases: { type: Array, required: true },
+  pastReleases: { type: Array as PropType<string[]>, required: true },
   /** 'current' or a version string - whichever release is on screen. */
   viewingVersion: { type: String, required: true },
   /** (version) => entries array | null (null = not fetched yet). */
-  releaseEntries: { type: Function, required: true },
+  releaseEntries: { type: Function as PropType<(version: string) => RadarEntry[] | null>, required: true },
   /** (version) => Promise<void> - fetches and caches a past release's data.json, via App.vue. */
-  fetchPastRelease: { type: Function, required: true }
+  fetchPastRelease: { type: Function as PropType<(version: string) => Promise<void>>, required: true }
 })
 const emit = defineEmits([
   /** Fired with a technology's id when its row is clicked, to open its detail page. */
@@ -27,22 +28,22 @@ const emit = defineEmits([
 ])
 
 const QUADRANTS = ['UI', 'Technology', 'Tools', 'Frameworks']
-const RING_ORDER = { ADOPT: 0, USE: 1, HOLD: 2, STOP: 3, DEPRECATED: 4 }
-const TYPE_LABEL = { new: '✦ New', moved: '→ Next ring', deprecated: '⊘ Deprecated' }
+const RING_ORDER: Record<Ring, number> = { ADOPT: 0, USE: 1, HOLD: 2, STOP: 3, DEPRECATED: 4 }
+const TYPE_LABEL: Record<ChangeType, string> = { new: '✦ New', moved: '→ Next ring', deprecated: '⊘ Deprecated' }
 
-const changeFilter = ref('All')
+const changeFilter = ref<'All' | ChangeType>('All')
 const quadrantFilter = ref('All')
 const compareWith = ref(props.changes.previousRelease)
 const compareLoading = ref(false)
 // set when the picked "Compare with" release could not be fetched - shown
 // instead of the table, which would otherwise just look like "no changes"
-const compareError = ref(null)
+const compareError = ref<string | null>(null)
 
 // "Compare with" (design/DESIGN.md screen D): any other release than the
 // one currently on screen - 'current' (the live draft) if that isn't
 // already what's showing, plus every archived release except itself.
 const compareOptions = computed(() => {
-  const options = []
+  const options: string[] = []
   if (props.viewingVersion !== 'current') {
     options.push('current')
   }
@@ -54,8 +55,8 @@ const compareOptions = computed(() => {
   return options
 })
 
-async function onCompareChange(e) {
-  const version = e.target.value
+async function onCompareChange(e: Event) {
+  const version = (e.target as HTMLInputElement).value
   compareWith.value = version
   compareError.value = null
   if (version && !props.releaseEntries(version)) {
@@ -67,7 +68,7 @@ async function onCompareChange(e) {
       // failed request for a release the user has already moved on from
       // must not put an error over the newer selection
       if (compareWith.value === version) {
-        compareError.value = `Could not load release ${releaseLabel(version)} for comparison: ${err.message}`
+        compareError.value = `Could not load release ${releaseLabel(version)} for comparison: ${(err as Error).message}`
       }
     } finally {
       compareLoading.value = false
@@ -75,7 +76,7 @@ async function onCompareChange(e) {
   }
 }
 
-function classify(currentRing, previousRing) {
+function classify(currentRing: Ring, previousRing: Ring | null): ChangeType {
   if (previousRing === null) {
     return 'new'
   }
@@ -85,7 +86,7 @@ function classify(currentRing, previousRing) {
 // True if release `a` is chronologically before release `b`. 'current'
 // (the live draft) is always the newest, after every real past release;
 // two real releases sort correctly as plain strings ("2025-12" < "2026-06").
-function isBefore(a, b) {
+function isBefore(a: string, b: string | null): boolean {
   if (a === b) {
     return false
   }
@@ -95,7 +96,7 @@ function isBefore(a, b) {
   if (b === 'current') {
     return true
   }
-  return a < b
+  return a < b!
 }
 
 // Whether the currently viewed release is the earlier side of the
@@ -107,18 +108,18 @@ const viewingIsEarlier = computed(() => isBefore(props.viewingVersion, compareWi
 // When comparing against the release's own natural predecessor, the
 // precomputed `changes` prop already has this (and is cheaper to reuse);
 // for any other "Compare with" choice, diff the two releases' entries
-// client-side, same classification rules release-data.js's
+// client-side, same classification rules release-data.ts's
 // computeChanges() uses server-side - but direction-aware: always treats
 // whichever release is chronologically earlier as "previous" and the
 // later one as "now", and always iterates the *later* release's entries
 // (not just whichever is being viewed), so a technology that's new in a
 // future "Compare with" release is never silently skipped, and ring
 // changes never end up labeled backwards.
-const items = computed(() => {
+const items = computed((): ChangeItem[] => {
   if (compareWith.value === props.changes.previousRelease) {
     return props.changes.items
   }
-  const compareEntries = props.releaseEntries(compareWith.value)
+  const compareEntries = props.releaseEntries(compareWith.value!)
   if (!compareEntries) {
     return []
   }
@@ -126,10 +127,10 @@ const items = computed(() => {
   const earlierEntries = viewingIsEarlier.value ? props.entries : compareEntries
   const laterEntries = viewingIsEarlier.value ? compareEntries : props.entries
 
-  const earlierById = {}
+  const earlierById: Record<string, RadarEntry> = {}
   earlierEntries.forEach((e) => { earlierById[e.id] = e })
 
-  const diffed = []
+  const diffed: ChangeItem[] = []
   laterEntries.forEach((e) => {
     const prev = earlierById[e.id]
     const previousRing = prev ? prev.ring : null
@@ -150,7 +151,7 @@ const items = computed(() => {
   return diffed
 })
 
-function releaseLabel(version) {
+function releaseLabel(version: string | null) {
   return version === 'current' ? 'current (draft)' : version
 }
 
@@ -265,7 +266,7 @@ const filteredItems = computed(() => {
                   <RingPill :ring="i.currentRing" />
                 </span>
               </td>
-              <!-- v-html, not {{ }}: reason may contain <br> line breaks (see sanitize.js) -->
+              <!-- v-html, not {{ }}: reason may contain <br> line breaks (see sanitize.ts) -->
               <td v-html="sanitizeHtml(i.reason)"></td>
             </tr>
             <tr v-if="!filteredItems.length">

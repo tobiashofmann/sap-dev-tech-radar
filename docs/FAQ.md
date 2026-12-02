@@ -8,21 +8,21 @@ No.
 
 No.
 
-## Do it like Throughtworks tech radar
+## Do it like the Thoughtworks tech radar
 
 No.
 
 ## Why not?
 
-The SAP development tech radar is based on Thoughtworks tech radar, but only based on it. It takes some inspiration from it, like quadrants and rings. The SDTR is not to compare products. It is not to help you navigate the wide range of products for the same use case.
+The SAP development tech radar (SDTR) is inspired by the Thoughtworks Technology Radar, but that is as far as it goes. It borrows ideas such as quadrants and rings, but defines its own. The SDTR is not meant to compare products, nor to help you choose among the many products for the same use case.
 
-## Can the SAP development tech radar used for SAP ERP products?
+## Can the SAP development tech radar be used for SAP ERP products?
 
 No.
 
 ## And why not?
 
-Listing ERP products like S/4HANA, SAP Analytics Cloud, BNAC, EPD, AM, SuccessFactors, Ariba, or modules like MM, CO, FI won't work. Selecting this kind of product is the task of enterprise architecture. Products are selected via their capabilities. The business process of a customer are analyzed, their capabilities identified and matched with the capabilities of SAP products. As the matching depends on the business process demanded capabilities, this is highly dependent on the business process. While companies might use the same process, how it is used results in different capabilities. Thus, a solution that works for company A won't necessarily work for company B. This is why a tech radar like the SDTR won't work.
+Listing ERP products like S/4HANA, BNAC, SuccessFactors, Ariba, or modules like MM, CO, FI won't work. Products are selected via their capabilities: a customer's business processes are analyzed, the required capabilities identified and matched with those of SAP products. The result depends heavily on the individual business process. Even if two companies use the same process, the way they run it can require different capabilities. A solution that works for company A won't necessarily work for company B. This is why a tech radar cannot recommend such products. What the SDTR does show is which technologies developers can use to extend them.
 
 ## Why focus on SAP and not 3rd party products?
 

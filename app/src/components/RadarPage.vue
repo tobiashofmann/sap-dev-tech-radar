@@ -1,17 +1,26 @@
-<script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+<script setup lang="ts">
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, type PropType } from 'vue'
 import * as d3 from 'd3'
-import { QUADRANTS, RINGS, blipPosition, ringBoundaryRadii } from '../radarLayout.js'
-import { RING_COLORS } from '../ringColors.js'
+import { QUADRANTS, RINGS, blipPosition, ringBoundaryRadii } from '../radarLayout.ts'
+import { RING_COLORS } from '../ringColors.ts'
 import RingPill from './RingPill.vue'
-import { sanitizeDescription, sanitizeHtml } from '../sanitize.js'
-import { TREND_ARROWS, TRENDS } from '../trendIcons.js'
+import { sanitizeDescription, sanitizeHtml } from '../sanitize.ts'
+import { TREND_ARROWS, TRENDS } from '../trendIcons.ts'
+import type { Changes, Quadrant, RadarEntry, RadarRing, Ring } from '../../../types.d.ts'
+
+type SortKey = 'number' | 'title' | 'quadrant' | 'ring' | 'lastChangedRelease'
+
+/** Whether a scrollable side card has more content above/below. */
+interface ScrollFade {
+  up: boolean
+  down: boolean
+}
 
 const props = defineProps({
-  /** The viewed release's full entry list (the current draft's `radar/data.json`, or an archived release's `data.json` - same shape, see release-data.js). */
-  entries: { type: Array, required: true },
+  /** The viewed release's full entry list (the current draft's `radar/data.json`, or an archived release's `data.json` - same shape, see release-data.ts). */
+  entries: { type: Array as PropType<RadarEntry[]>, required: true },
   /** The viewed release's changes-since-its-previous-release block ({previousRelease, items}), for the "About this radar" card's summary line. */
-  changes: { type: Object, required: true },
+  changes: { type: Object as PropType<Changes>, required: true },
   /** The header search box's current value, used to filter both the radar and the list view. */
   searchQuery: { type: String, default: '' },
   /**
@@ -23,7 +32,7 @@ const props = defineProps({
    * Set by the detail page's "Show on full radar" link (via App.vue) to
    * select that technology once we're back here.
    */
-  preselectId: { type: String, default: null }
+  preselectId: { type: String as PropType<string | null>, default: null }
 })
 const emit = defineEmits([
   /** Fired with a technology's id when it's opened (from the radar, list, or side card), to show its detail page. */
@@ -32,7 +41,7 @@ const emit = defineEmits([
   'open-deprecated'
 ])
 
-const tableWrapRef = ref(null)
+const tableWrapRef = ref<HTMLElement | null>(null)
 watch(
   () => props.jumpToList,
   async (value) => {
@@ -54,10 +63,10 @@ watch(
   // skips the harmless initial 0 on a normal page load.
   { immediate: true }
 )
-const quadrantFilter = ref('All')
-const ringFilter = ref('All')
+const quadrantFilter = ref<'All' | Quadrant>('All')
+const ringFilter = ref<'All' | Ring>('All')
 const trendFilter = ref('All')
-const selectedId = ref(null)
+const selectedId = ref<string | null>(null)
 // Screen F (fullscreen radar): toggled by the button on the radar card
 // (and left with Escape) - see the "Screen F: fullscreen radar" block
 // further down for what changes while it's on.
@@ -67,7 +76,7 @@ const isFullscreen = ref(false)
 // mouseenter from the blip's own coordinates (not tracked via mousemove),
 // so the tooltip stays anchored "next to" the blip per design/DESIGN.md
 // rather than following the cursor.
-const hoveredId = ref(null)
+const hoveredId = ref<string | null>(null)
 const tooltipPos = ref({ x: 0, y: 0 })
 
 watch(
@@ -106,8 +115,9 @@ const hoveredEntry = computed(() =>
 )
 
 const tileCounts = computed(() => {
-  const counts = { ADOPT: 0, USE: 0, HOLD: 0, STOP: 0 }
-  trendQuadrantFiltered.value.forEach((e) => { counts[e.ring]++ })
+  const counts: Record<RadarRing, number> = { ADOPT: 0, USE: 0, HOLD: 0, STOP: 0 }
+  // activeEntries already left out the DEPRECATED ones
+  trendQuadrantFiltered.value.forEach((e) => { counts[e.ring as RadarRing]++ })
   return counts
 })
 
@@ -135,9 +145,9 @@ const changeCounts = computed(() => {
 })
 
 // --- sortable list ---
-const sortKey = ref('number')
+const sortKey = ref<SortKey>('number')
 const sortAsc = ref(true)
-function sortBy(key) {
+function sortBy(key: SortKey) {
   if (sortKey.value === key) {
     sortAsc.value = !sortAsc.value
   } else {
@@ -148,12 +158,13 @@ function sortBy(key) {
 // The value a row is sorted by for a given column. Rings sort in their
 // radar order (ADOPT, USE, HOLD, STOP - RINGS' own order, center ->
 // outside), not alphabetically, which would put HOLD and STOP before USE.
-function sortValue(entry, key) {
+function sortValue(entry: RadarEntry, key: SortKey): string | number {
   if (key === 'number') {
-    return blipNumbers.value[entry.id]
+    // every sorted entry is a visible one, so it has a number
+    return blipNumbers.value[entry.id]!
   }
   if (key === 'ring') {
-    return RINGS.indexOf(entry.ring)
+    return RINGS.indexOf(entry.ring as RadarRing)
   }
   return entry[key] ?? ''
 }
@@ -167,15 +178,15 @@ const sortedEntries = computed(() => {
   return sortAsc.value ? list : list.reverse()
 })
 
-function selectEntry(id) {
+function selectEntry(id: string) {
   selectedId.value = id
 }
 
-function toggleRingFilter(ring) {
+function toggleRingFilter(ring: Ring) {
   ringFilter.value = ringFilter.value === ring ? 'All' : ring
 }
 
-function toggleTrendFilter(trend) {
+function toggleTrendFilter(trend: string) {
   trendFilter.value = trendFilter.value === trend ? 'All' : trend
 }
 
@@ -192,24 +203,24 @@ function toggleTrendFilter(trend) {
 // global numbers landed in that quadrant, in ascending order.
 const blipNumbers = computed(() => {
   const sorted = visibleEntries.value.slice().sort((a, b) => a.label.localeCompare(b.label))
-  const map = {}
+  const map: Record<string, number> = {}
   sorted.forEach((e, i) => { map[e.id] = i + 1 })
   return map
 })
 
 const quadrantLegends = computed(() => {
-  const legends = {}
+  const legends = {} as Record<Quadrant, Array<{ number: number; id: string; label: string }>>
   QUADRANTS.forEach((q) => {
     legends[q.name] = visibleEntries.value
       .filter((e) => e.quadrant === q.name)
-      .map((e) => ({ number: blipNumbers.value[e.id], id: e.id, label: e.label }))
+      .map((e) => ({ number: blipNumbers.value[e.id]!, id: e.id, label: e.label }))
       .sort((a, b) => a.number - b.number)
   })
   return legends
 })
 
 // --- radar chart ---
-const chart = ref(null)
+const chart = ref<SVGSVGElement | null>(null)
 const CHART_SIZE = 640
 const OUTER_RADIUS = 300
 // design/Tech Radar Recommendations.html mock's exact ring-band colors
@@ -222,7 +233,7 @@ const RING_BAND_WHITE = '#fff'
 // overflow) - derived from the SVG's actual rendered size rather than
 // assumed constants, so it stays correct however the chart is scaled
 // (desktop/tablet/fullscreen).
-function blipScreenPos(d) {
+function blipScreenPos(d: RadarEntry) {
   const pos = blipPosition(d.id, d.quadrant, d.ring, OUTER_RADIUS)
   if (!pos || !chart.value) {
     return { x: 0, y: 0 }
@@ -339,7 +350,7 @@ function renderChart() {
   // Screen G: soft halo behind the hovered blip, drawn before (so
   // underneath) the blips themselves. Filtering the data to just the
   // hovered entry keeps this a no-op when nothing is hovered.
-  g.selectAll('circle.blip-halo')
+  g.selectAll<SVGCircleElement, RadarEntry>('circle.blip-halo')
     .data(visibleEntries.value.filter((d) => d.id === hoveredId.value), (d) => d.id)
     .join('circle')
     .attr('class', 'blip-halo')
@@ -350,7 +361,7 @@ function renderChart() {
     .attr('opacity', 0.22)
     .style('pointer-events', 'none')
 
-  g.selectAll('circle.blip')
+  g.selectAll<SVGCircleElement, RadarEntry>('circle.blip')
     .data(visibleEntries.value, (d) => d.id)
     .join('circle')
     .attr('class', 'blip')
@@ -379,7 +390,7 @@ function renderChart() {
   // Each blip's radar-wide number (see blipNumbers above), shown in
   // every mode, not just fullscreen - the same number is the list view's
   // first column.
-  g.selectAll('text.blip-number')
+  g.selectAll<SVGTextElement, RadarEntry>('text.blip-number')
     .data(visibleEntries.value, (d) => d.id)
     .join('text')
     .attr('class', 'blip-number')
@@ -391,7 +402,7 @@ function renderChart() {
     .style('font-weight', '700')
     .style('fill', '#fff')
     .style('pointer-events', 'none')
-    .text((d) => blipNumbers.value[d.id])
+    .text((d) => blipNumbers.value[d.id]!)
   // --- end blip numbers --------------------------------------------------
 }
 
@@ -412,9 +423,9 @@ watch([visibleEntries, selectedId, isFullscreen, hoveredId], renderChart)
 // radar's square size from that single reading, and stops. Not pixel-
 // perfect if that first guess was off, but stable. Re-measures (same
 // one-shot way) on real window resizes, debounced.
-const sideCards = ref(null)
-const radarSize = ref(null)
-let resizeTimer = null
+const sideCards = ref<HTMLElement | null>(null)
+const radarSize = ref<number | null>(null)
+let resizeTimer: ReturnType<typeof setTimeout> | undefined
 
 function measureRadarSize() {
   if (sideCards.value) {
@@ -455,7 +466,7 @@ const radarCardInnerStyle = computed(() =>
     : { width: radarSize.value + 'px', height: radarSize.value + 'px' }
 )
 
-function onKeydown(e) {
+function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && isFullscreen.value) {
     isFullscreen.value = false
   }
@@ -483,21 +494,22 @@ onBeforeUnmount(() => {
 // that doesn't fit its own content. Measured in sequence (natural size,
 // then capped, then the other card's budget from what's actually left) -
 // one-directional, not a live two-way binding, so it can't loop.
-const primaryCard = ref(null)
-const primaryBody = ref(null)
-const glanceCard = ref(null)
-const glanceBody = ref(null)
-const primaryScroll = ref({ up: false, down: false })
-const glanceScroll = ref({ up: false, down: false })
+// the ui5-card elements themselves (custom elements, so plain HTMLElements)
+const primaryCard = ref<HTMLElement | null>(null)
+const primaryBody = ref<HTMLElement | null>(null)
+const glanceCard = ref<HTMLElement | null>(null)
+const glanceBody = ref<HTMLElement | null>(null)
+const primaryScroll = ref<ScrollFade>({ up: false, down: false })
+const glanceScroll = ref<ScrollFade>({ up: false, down: false })
 const GAP = 16
 
-function checkScrollFade(el, state) {
+function checkScrollFade(el: HTMLElement | null, state: ScrollFade) {
   if (!el) return
   state.up = el.scrollTop > 1
   state.down = el.scrollTop + el.clientHeight < el.scrollHeight - 1
 }
 
-function capBodyHeight(cardEl, bodyEl, budget) {
+function capBodyHeight(cardEl: HTMLElement | null, bodyEl: HTMLElement | null, budget: number) {
   if (!cardEl || !bodyEl) return
   bodyEl.style.maxHeight = ''
   const natural = cardEl.getBoundingClientRect().height
@@ -513,7 +525,7 @@ function capBodyHeight(cardEl, bodyEl, budget) {
 // nextTick() read a stale, pre-layout height). A double rAF reliably waits
 // out a full browser layout/paint cycle on top of it.
 function waitForLayout() {
-  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  return new Promise<DOMHighResTimeStamp>((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 }
 
 async function layoutSideCards() {

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "src/radarLayout.ts",
+    "src/ringColors.ts",
+    "src/sanitize.ts",
+    "src/trendIcons.ts"
+  ],
+  "tsconfig": "./tsconfig.json",
+  "out": "../radar/qa/api/app-js",
+  "name": "SDTR app modules",
+  "readme": "none",
+  "validation": {
+    "notExported": false
+  },
+  "skipErrorChecking": true
+}
