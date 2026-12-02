@@ -6,6 +6,7 @@ import { RING_COLORS } from '../ringColors.ts'
 import RingPill from './RingPill.vue'
 import { sanitizeDescription, sanitizeHtml } from '../sanitize.ts'
 import { TREND_ARROWS, TRENDS } from '../trendIcons.ts'
+import { CONTRIBUTING_URL, NEW_ISSUE_URL, PROPOSAL_FORM_URL } from '../proposal.ts'
 import type { Changes, Quadrant, RadarEntry, RadarRing, Ring } from '../../../types.d.ts'
 
 type SortKey = 'number' | 'title' | 'quadrant' | 'ring' | 'lastChangedRelease'
@@ -42,6 +43,8 @@ const emit = defineEmits([
 ])
 
 const tableWrapRef = ref<HTMLElement | null>(null)
+// the "Propose change" dialog above the list
+const proposeOpen = ref(false)
 watch(
   () => props.jumpToList,
   async (value) => {
@@ -769,6 +772,44 @@ watch([selectedEntry, radarSize], layoutSideCards)
       </div>
     </div>
 
+    <div v-if="!isFullscreen" class="propose-bar">
+      <ui5-button class="propose-button" icon="add" design="Transparent" @click="proposeOpen = true">Propose change</ui5-button>
+    </div>
+
+    <ui5-dialog
+      class="propose-dialog"
+      accessible-name="Propose a change"
+      header-text="Propose a change"
+      :open="proposeOpen"
+      @close="proposeOpen = false"
+    >
+      <div class="propose-body">
+        <p>Everyone can propose a new technology or a change to an existing one. Proposals are
+          collected, checked and voted on before a release.</p>
+
+        <h3>Submit via GitHub</h3>
+        <p class="propose-muted">Needs a GitHub account. Describe the technology or the change and why.</p>
+        <p><b>Before you submit anything</b>, read the
+          <a :href="CONTRIBUTING_URL" target="_blank" rel="noopener">contribution guide (CONTRIBUTING.md) &#8599;</a>.
+          It explains the template, the file naming and the required information.</p>
+        <div class="propose-links">
+          <a :href="NEW_ISSUE_URL" target="_blank" rel="noopener">Open a new GitHub issue &#8599;</a>
+        </div>
+
+        <template v-if="PROPOSAL_FORM_URL">
+          <h3>Submit via form</h3>
+          <p class="propose-muted">A short Microsoft Office form, easy to use. The technology name and your
+            name are required; all other information about the technology is optional.</p>
+          <div class="propose-links">
+            <a :href="PROPOSAL_FORM_URL" target="_blank" rel="noopener">Suggest a change or a new technology &#8599;</a>
+          </div>
+        </template>
+      </div>
+      <div slot="footer">
+        <ui5-button @click="proposeOpen = false">Close</ui5-button>
+      </div>
+    </ui5-dialog>
+
     <div v-if="!isFullscreen" ref="tableWrapRef" class="table-wrap">
       <table class="list-view">
         <thead>
@@ -969,6 +1010,12 @@ watch([selectedEntry, radarSize], layoutSideCards)
 .rings-glance .row-text { display: flex; flex-direction: column; gap: 0.2rem; }
 .rings-glance .row-text span { color: var(--sap-text-muted, #5b738b); }
 .table-wrap { overflow-x: auto; }
+.propose-bar { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
+.propose-dialog { width: 560px; max-width: 95vw; }
+.propose-body { padding: 0.5rem 0.5rem 0; }
+.propose-body h3 { margin: 1.25rem 0 0.25rem; font-size: 1rem; }
+.propose-muted { color: var(--sap-text-muted, #5b738b); margin: 0 0 0.5rem; }
+.propose-links { display: flex; flex-direction: column; gap: 0.4rem; }
 .list-view { width: 100%; min-width: 640px; margin-top: 1.5rem; border-collapse: collapse; }
 .list-view th { text-align: left; cursor: pointer; border-bottom: 1px solid var(--sap-border, #ccc); padding: 0.5rem 0.4rem; font-size: 0.8rem; color: var(--sap-text-muted, #5b738b); text-transform: uppercase; letter-spacing: 0.02em; }
 .list-view td { padding: 0.5rem 0.4rem; border-bottom: 1px solid #f0f0f0; }
