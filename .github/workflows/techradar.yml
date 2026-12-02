@@ -80,7 +80,9 @@ jobs:
       - name: Install the browser for the browser tests
         run: npx playwright install --with-deps chromium
         working-directory: ./app
-      # against the app as just built - a failing test stops the deploy
+      # against the app as just built - a failing test stops the deploy.
+      # The app's test:e2e only runs Playwright against ./radar, so it has to
+      # stay after the conversion and the build above.
       - name: Browser tests
         run: npm run test:e2e
         working-directory: ./app

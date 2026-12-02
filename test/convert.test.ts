@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { json2config, createCONFIG, validateEntry, escapeHtml, renderRichText } from '../convert.ts';
+import { json2config, createCONFIG, validateEntry, escapeHtml, renderRichText, currentYearMonth, getReplaceColor } from '../convert.ts';
 import {
   REF_UI_ADOPT,
   REF_TECHNOLOGY_USE,
@@ -147,5 +147,30 @@ describe('convert.ts: escapeHtml() / renderRichText() - nothing from a TOML file
     assert.equal(out.includes('<'), false);
     assert.match(out, /&lt;script&gt;/);
     assert.match(out, /&lt;br onclick=/);
+  });
+});
+
+describe('convert.ts: currentYearMonth()', () => {
+  test('formats as zero-padded YYYY-MM with a dash', () => {
+    assert.equal(currentYearMonth(new Date('2026-03-15T12:00:00Z')), '2026-03');
+    assert.equal(currentYearMonth(new Date('2026-12-02T12:00:00Z')), '2026-12');
+  });
+
+  test('uses the UTC date at a month boundary, whatever the local time zone', () => {
+    assert.equal(currentYearMonth(new Date('2026-12-31T23:59:59Z')), '2026-12');
+    assert.equal(currentYearMonth(new Date('2027-01-01T00:00:00Z')), '2027-01');
+  });
+});
+
+describe('convert.ts: getReplaceColor()', () => {
+  test('maps the four radar rings to a Bootstrap class', () => {
+    assert.equal(getReplaceColor('ADOPT'), 'text-bg-success');
+    assert.equal(getReplaceColor('USE'), 'text-bg-primary');
+    assert.equal(getReplaceColor('HOLD'), 'text-bg-warning');
+    assert.equal(getReplaceColor('STOP'), 'text-bg-danger');
+  });
+
+  test('DEPRECATED gets a neutral class, never the text "undefined"', () => {
+    assert.equal(getReplaceColor('DEPRECATED'), 'text-bg-secondary');
   });
 });

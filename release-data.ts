@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { load } from 'js-toml';
+import { currentYearMonth } from './convert.ts';
 import { getReleaseTags, getFileAtTag, listDefinitionFilesAtTag, normalizeParsedConfig } from './history.ts';
 import type { ChangeItem, Changes, ChangeType, Definition, EntrySummary, RadarEntry, Related, ReleaseData, ReleaseHistoryEntry, Ring } from './types.d.ts';
 
@@ -137,7 +138,7 @@ function computeChanges(entries: SourceEntry[], historyByFilename: HistoryLookup
  * way clearly marked as not-yet-published when previewed.
  */
 function currentVersionLabel(): string {
-  const version = new Date().getUTCFullYear() + '-' + new Date().toLocaleString('en', { month: '2-digit' });
+  const version = currentYearMonth();
   const isPublished = getReleaseTags().some((t) => t.version === version);
   return isPublished ? version : `${version}-draft`;
 }

@@ -327,12 +327,22 @@ function createHTML(tomlAsJson: Definition, filename: string, entryByFilename?: 
 
 
 /**
+ * The current release label, "YYYY-MM", always from the UTC date so it
+ * doesn't depend on the machine's time zone.
+ * @param now
+ */
+function currentYearMonth(now: Date = new Date()): string {
+  return now.getUTCFullYear() + "-" + String(now.getUTCMonth() + 1).padStart(2, "0");
+}
+
+
+/**
  * Create base config JSON
  * Automatically sets the date value to current Year and Month
  */
 function createConfigJson(): LegacyConfig {
   let configJson: LegacyConfig = {
-      "date": new Date().getUTCFullYear() + "-" + String(new Date().getUTCMonth() + 1).padStart(2, "0"),
+      "date": currentYearMonth(),
       "entries": []
   }
   return configJson;
@@ -464,4 +474,4 @@ function createDeprecatedPage(): void {
  * Module exports.
  * @public
  */
-export {createCONFIG, createHTML, createDeprecatedPage, json2config, validateEntry, escapeHtml, renderRichText}
+export {currentYearMonth, getReplaceColor, createCONFIG, createHTML, createDeprecatedPage, json2config, validateEntry, escapeHtml, renderRichText}

@@ -54,6 +54,8 @@ what's still missing.
 | Convert TOML | index.ts | Failing run: invalid definitions (bad ring, unknown `related` id, malformed `since`, unparsable TOML, missing `[config]`) exit non-zero, report every problem, and write no `radar/data.json`/`old/config.json`/`old/html/` | `index.test.ts` — "index.ts: invalid definitions fail the run before anything is written" | ✅ present |
 | Convert TOML | publish-old.ts | Copies `old/` to `radar/old/` (fresh copy, stale files from an earlier copy removed); non-zero exit when `old/index.html` is missing | `index.test.ts` — "publish-old.ts: copies the legacy site to radar/old/" | ✅ present |
 | Delete generated artifacts | clean.ts | `npm run clean`: removes every generated path and nothing else, succeeds when there is nothing to delete, refuses to run outside the repo root | `clean.test.ts` — "clean.ts: deletes the generated artifacts" | ✅ present |
+| Find and set release dates | convert.ts | `currentYearMonth()`, `getReplaceColor()` | `convert.test.ts` | ✅ present |
+| Build history info | history.ts | historical file without `[config]`/`[page]` is skipped, not a crash | `historical-files.test.ts` | ✅ present |
 | Build history info | history.ts | `normalizeCase()` | `history.test.ts` — "normalizeCase()" | ✅ present |
 | Build history info | history.ts | `normalizeParsedConfig()` | `history.test.ts` — "normalizeParsedConfig()" | ✅ present |
 | Build history info | history.ts | `validateForwardOnly()` | `history.test.ts` — "validateForwardOnly()" | ✅ present |
