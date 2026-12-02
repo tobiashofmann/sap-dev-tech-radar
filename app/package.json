@@ -15,7 +15,7 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "docs:ts": "typedoc",
-    "docs:vue": "vue-docgen \"src/**/*.vue\" ../radar/qa/jsdoc/app-vue && node render-docs-html.ts ../radar/qa/jsdoc/app-vue",
+    "docs:vue": "vue-docgen \"src/**/*.vue\" ../radar/qa/api/app-vue && node render-docs-html.ts ../radar/qa/api/app-vue",
     "docs": "npm run docs:ts && npm run docs:vue"
   },
   "dependencies": {

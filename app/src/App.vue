@@ -429,9 +429,9 @@ function openDeprecated() {
         <div class="info-links">
           <a :href="qaUrl('coverage/')" target="_blank" rel="noopener">Coverage report &#8599;</a>
           <a :href="qaUrl('allure/')" target="_blank" rel="noopener">Unit test report &#8599;</a>
-          <a :href="qaUrl('jsdoc/conv/')" target="_blank" rel="noopener">API docs: pipeline &#8599;</a>
-          <a :href="qaUrl('jsdoc/app-js/')" target="_blank" rel="noopener">API docs: app &#8599;</a>
-          <a :href="qaUrl('jsdoc/app-vue/')" target="_blank" rel="noopener">Vue component docs &#8599;</a>
+          <a :href="qaUrl('api/conv/')" target="_blank" rel="noopener">API docs: pipeline &#8599;</a>
+          <a :href="qaUrl('api/app-js/')" target="_blank" rel="noopener">API docs: app &#8599;</a>
+          <a :href="qaUrl('api/app-vue/')" target="_blank" rel="noopener">Vue component docs &#8599;</a>
           <a :href="qaUrl('sbom/dev.cdx.json')" target="_blank" rel="noopener">SBOM (dev) &#8599;</a>
           <a :href="qaUrl('sbom/prd.cdx.json')" target="_blank" rel="noopener">SBOM (prd) &#8599;</a>
         </div>

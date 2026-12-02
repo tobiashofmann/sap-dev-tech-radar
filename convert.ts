@@ -283,16 +283,16 @@ function createHTML(tomlAsJson: Definition, filename: string, entryByFilename?: 
    * Maps a ring to the Bootstrap color class used to highlight it on a
    * technology's detail page.
    * @param ring
-   * @returns the Bootstrap class, or undefined for a ring with no mapped color (e.g. DEPRECATED)
+   * @returns the Bootstrap class, a neutral one for a ring with no mapped color (e.g. DEPRECATED)
    */
-  function getReplaceColor(ring: Ring): string | undefined {
+  function getReplaceColor(ring: Ring): string {
       const bootstrapColor: Partial<Record<Ring, string>> = {
         ADOPT: "text-bg-success",
         USE: "text-bg-primary",
         HOLD: "text-bg-warning",
         STOP: "text-bg-danger"
       };
-      return bootstrapColor[ring];
+      return bootstrapColor[ring] ?? "text-bg-secondary";
   }
 
   /**
@@ -301,7 +301,6 @@ function createHTML(tomlAsJson: Definition, filename: string, entryByFilename?: 
    * @param htmltemplate html template with placeholder
    * @param placeholder e.g. %title%
    * @param value value to be inserted, already escaped/rendered for HTML by the caller
-   *   (undefined is inserted as the text "undefined", see getReplaceColor())
    * @returns htmlplaceholder with replaced text
    */
   function replacePlaceholder(htmltemplate: string, placeholder: string, value: string | undefined): string {
@@ -333,7 +332,7 @@ function createHTML(tomlAsJson: Definition, filename: string, entryByFilename?: 
  */
 function createConfigJson(): LegacyConfig {
   let configJson: LegacyConfig = {
-      "date": new Date().getUTCFullYear() + "." + new Date().toLocaleString('en', {month: '2-digit'}),
+      "date": new Date().getUTCFullYear() + "-" + String(new Date().getUTCMonth() + 1).padStart(2, "0"),
       "entries": []
   }
   return configJson;

@@ -7,7 +7,7 @@
     "src/trendIcons.ts"
   ],
   "tsconfig": "./tsconfig.json",
-  "out": "../radar/qa/jsdoc/app-js",
+  "out": "../radar/qa/api/app-js",
   "name": "SDTR app modules",
   "readme": "none",
   "validation": {

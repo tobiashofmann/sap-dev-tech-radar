@@ -211,7 +211,12 @@ function deriveAndArchiveReleaseData(): void {
         // instead of "ADOPT", or "frameworks" instead of "Frameworks",
         // since fixed on main) shouldn't break case-sensitive lookups
         // when rendering an archived release that predates the fix
-        parsedByFilename[filename] = normalizeParsedConfig(load(content)) as unknown as Definition;
+        const parsed = normalizeParsedConfig(load(content)) as unknown as Definition;
+        if (!parsed.config || !parsed.page) {
+          console.error(`${relPath} at tag ${tag} has no [page] or [config] table, skipping it for release ${version}`);
+          return;
+        }
+        parsedByFilename[filename] = parsed;
       } catch (err) {
         console.error(`Could not parse ${relPath} at tag ${tag}, skipping it for release ${version}:`, (err as Error).message);
       }

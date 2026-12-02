@@ -30,7 +30,7 @@ npm run preview   # serve the production build in ../radar
 npm run typecheck # vue-tsc, without building
 npm test          # Vitest unit and component tests in test/
 npm run test:e2e  # Playwright browser tests in e2e/, against the build in ../radar
-npm run docs      # API docs -> ../radar/qa/jsdoc
+npm run docs      # API docs -> ../radar/qa/api
 ```
 
 In the repo root, `npm run dev` runs the conversion first and then starts the

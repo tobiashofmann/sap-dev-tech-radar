@@ -8,7 +8,7 @@
     "sbom.ts",
     "types.d.ts"
   ],
-  "out": "./radar/qa/jsdoc/conv",
+  "out": "./radar/qa/api/conv",
   "name": "SDTR conversion pipeline",
   "readme": "none",
   "excludeInternal": false,

@@ -7,6 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 // Everything the build, the tests and the QA reports generate. An explicit
 // list on purpose, not "whatever .gitignore matches": ignored files also
@@ -28,6 +29,19 @@ const GENERATED = [
 const DETAIL_PAGES_DIR = './old/html';
 
 /**
+ * Whether the repository has at least one release tag (YYYY-MM or YEAR.COUNTER).
+ * @returns false if there are none or git can't tell
+ */
+function hasReleaseTags(): boolean {
+  try {
+    const tags = execFileSync('git', ['tag', '--list'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return tags.split('\n').some((tag) => /^\d{4}[.-]\d{1,2}$/.test(tag.trim()));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Deletes every generated artifact below the current directory, which has to
  * be the repo root. A path that doesn't exist is skipped, so running this
  * twice is fine.
@@ -39,6 +53,12 @@ function clean(): void {
     if (!fs.existsSync(marker)) {
       throw new Error(`${marker} not found - run this from the repo root. Nothing was deleted.`);
     }
+  }
+
+  // the release archives are rebuilt from the git tags only
+  const archives = ['./radar/releases', './old/releases'].filter((dir) => fs.existsSync(dir));
+  if (archives.length && !process.argv.includes('--force') && !hasReleaseTags()) {
+    throw new Error(`No release tags found, so ${archives.join(' and ')} could not be rebuilt. Fetch the tags (git fetch --tags) or pass --force. Nothing was deleted.`);
   }
 
   const detailPages = fs.existsSync(DETAIL_PAGES_DIR)

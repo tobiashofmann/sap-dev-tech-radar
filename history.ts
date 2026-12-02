@@ -177,6 +177,11 @@ function deriveAndArchiveHistory(entries: Array<{ filename: string }>): Record<s
         return;
       }
 
+      if (!parsed.config) {
+        console.error(`${relPath} at tag ${tag} has no [config] table, skipping it for that release`);
+        return;
+      }
+
       const filename = path.basename(relPath, '.toml');
       const ring = parsed.config.ring;
 

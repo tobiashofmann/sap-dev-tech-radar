@@ -59,8 +59,8 @@ function createFixtureRoot(files: string[]): string {
  * Runs the real clean.ts with the given directory as cwd.
  * @param dir
  */
-function runClean(dir: string) {
-  return spawnSync(process.execPath, [path.join(process.cwd(), 'clean.ts')], { cwd: dir, encoding: 'utf8' });
+function runClean(dir: string, ...args: string[]) {
+  return spawnSync(process.execPath, [path.join(process.cwd(), 'clean.ts'), ...args], { cwd: dir, encoding: 'utf8' });
 }
 
 /** Every file below a directory, as sorted relative paths. */
@@ -76,7 +76,7 @@ after(() => {
 describe('clean.ts: deletes the generated artifacts', () => {
   test('removes every generated file and leaves everything else untouched', () => {
     const dir = createFixtureRoot([...GENERATED, ...KEPT]);
-    const result = runClean(dir);
+    const result = runClean(dir, '--force');
 
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(filesIn(dir), [...KEPT].sort());
@@ -89,6 +89,16 @@ describe('clean.ts: deletes the generated artifacts', () => {
     }
     assert.match(result.stdout, /deleted \.\/radar\n/);
     assert.match(result.stdout, /deleted 2 detail page\(s\)/);
+  });
+
+  test('refuses to delete release archives when there are no release tags, deleting nothing', () => {
+    const files = [...GENERATED, ...KEPT];
+    const dir = createFixtureRoot(files);
+    const result = runClean(dir);
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /No release tags found/);
+    assert.deepEqual(filesIn(dir), files.sort());
   });
 
   test('succeeds when there is nothing to delete', () => {

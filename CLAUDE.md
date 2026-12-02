@@ -34,7 +34,7 @@ npm run lint:html     # eslint old/**/*.html
 
 `npm run clean` (`clean.ts`) deletes what the build, the tests and the QA reports generate: `radar/`, `old/config.json`, `old/releases/`, the detail pages `old/html/*.html`, `.c8-tmp/`, `coverage/`, `app/test-results/`, `app/playwright-report/` and `mcp/dist/`. It works from an explicit list (not from `.gitignore`), so tracked files and `node_modules` stay - add a new kind of build output to that list and to `test/clean.test.ts`. The tbody of `old/deprecated.html` is generated too, but the file is tracked and left alone. Afterwards:
 
-- `npm run conv` and `npm run build:app` bring the site back; this is also how to regenerate the release archives, which are otherwise never rewritten. They are rebuilt from the git tags, so don't clean in a clone without them.
+- `npm run conv` and `npm run build:app` bring the site back; this is also how to regenerate the release archives, which are otherwise never rewritten. They are rebuilt from the git tags, so don't clean in a clone without them (`clean.ts` aborts if the archives exist but no release tag does; `npm run clean -- --force` overrides).
 - the MCP server doesn't start until `cd mcp && npm run build` (`.mcp.json` runs `mcp/dist/index.js`).
 
 There are two ways to look at the site locally:
