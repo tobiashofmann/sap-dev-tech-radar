@@ -941,7 +941,11 @@ watch([selectedEntry, radarSize], layoutSideCards)
   color: var(--sap-text-muted, #5b738b);
 }
 .radar-card-wrapper { position: relative; flex: 0 0 auto; width: 600px; }
-.radar-card { display: block; width: 100%; }
+/* ui5-card puts its content in an inline-block busy indicator; the line box
+   around it adds a few px of descender space below the radar, so the
+   card ends lower than the side cards. line-height is inherited into the
+   shadow DOM, so zeroing it removes the gap. */
+.radar-card { display: block; width: 100%; line-height: 0; }
 .fullscreen-toggle {
   position: absolute;
   top: -14px;
@@ -951,7 +955,7 @@ watch([selectedEntry, radarSize], layoutSideCards)
   background: var(--sap-tile-bg, #fff);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
 }
-.radar-card-inner { position: relative; padding: 1rem; aspect-ratio: 1 / 1; }
+.radar-card-inner { position: relative; padding: 1rem; aspect-ratio: 1 / 1; line-height: normal; }
 
 .blip-tooltip {
   position: absolute;
