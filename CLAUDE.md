@@ -26,7 +26,7 @@ npm run typecheck     # tsc - type-checks the pipeline and its tests (the app: c
 npm run test:coverage # same, under c8 for coverage
 npm run qa            # test:coverage + test:ctrf + test:allure + docs + sbom -> radar/qa/** (see below)
 npm run lint          # lint:ts + lint:html + lint:toml
-npm run lint:ts       # eslint *.ts test/**/*.ts (not app/)
+npm run lint:ts       # eslint *.ts test/**/*.ts (not app/), configured in eslint.config.js
 npm run lint:toml     # eslint definitions/**/*.toml
 npm run lint:html     # eslint old/**/*.html
 ```
