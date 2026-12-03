@@ -42,7 +42,8 @@ const emit = defineEmits([
   'open-deprecated'
 ])
 
-const tableWrapRef = ref<HTMLElement | null>(null)
+// where the "List" tab scrolls to: the bar right above the table
+const listBarRef = ref<HTMLElement | null>(null)
 // the "Propose change" dialog above the list
 const proposeOpen = ref(false)
 watch(
@@ -56,7 +57,7 @@ watch(
     // (defined below, hoisted) waits out that extra cycle, same fix as
     // layoutSideCards() uses elsewhere in this file.
     await waitForLayout()
-    tableWrapRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    listBarRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   },
   // Clicking "List" from the detail page mounts RadarPage fresh with
   // jumpToList already at its bumped value (App.vue's v-if/v-else-if
@@ -171,8 +172,15 @@ function sortValue(entry: RadarEntry, key: SortKey): string | number {
   }
   return entry[key] ?? ''
 }
+// The search above the list narrows only the list, on top of the filters and
+// the header search - the radar and the blip numbers stay as they are.
+const listQuery = ref('')
+function onListSearchInput(e: Event) {
+  listQuery.value = (e.target as HTMLInputElement).value
+}
 const sortedEntries = computed(() => {
-  const list = [...visibleEntries.value]
+  const q = listQuery.value.trim().toLowerCase()
+  const list = visibleEntries.value.filter((e) => e.title.toLowerCase().includes(q))
   list.sort((a, b) => {
     const av = sortValue(a, sortKey.value)
     const bv = sortValue(b, sortKey.value)
@@ -772,7 +780,16 @@ watch([selectedEntry, radarSize], layoutSideCards)
       </div>
     </div>
 
-    <div v-if="!isFullscreen" class="propose-bar">
+    <div v-if="!isFullscreen" ref="listBarRef" class="list-bar">
+      <ui5-input
+        class="list-search"
+        type="Search"
+        placeholder="Search technology..."
+        accessible-name="Search the list"
+        show-clear-icon
+        :value="listQuery"
+        @input="onListSearchInput"
+      ></ui5-input>
       <ui5-button class="propose-button" icon="add" design="Transparent" @click="proposeOpen = true">Propose change</ui5-button>
     </div>
 
@@ -810,7 +827,7 @@ watch([selectedEntry, radarSize], layoutSideCards)
       </div>
     </ui5-dialog>
 
-    <div v-if="!isFullscreen" ref="tableWrapRef" class="table-wrap">
+    <div v-if="!isFullscreen" class="table-wrap">
       <table class="list-view">
         <thead>
           <tr>
@@ -1014,13 +1031,14 @@ watch([selectedEntry, radarSize], layoutSideCards)
 .rings-glance .row-text { display: flex; flex-direction: column; gap: 0.2rem; }
 .rings-glance .row-text span { color: var(--sap-text-muted, #5b738b); }
 .table-wrap { overflow-x: auto; }
-.propose-bar { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
+.list-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 1.5rem; }
+.list-search { width: 15rem; }
 .propose-dialog { width: 560px; max-width: 95vw; }
 .propose-body { padding: 0.5rem 0.5rem 0; }
 .propose-body h3 { margin: 1.25rem 0 0.25rem; font-size: 1rem; }
 .propose-muted { color: var(--sap-text-muted, #5b738b); margin: 0 0 0.5rem; }
 .propose-links { display: flex; flex-direction: column; gap: 0.4rem; }
-.list-view { width: 100%; min-width: 640px; margin-top: 1.5rem; border-collapse: collapse; }
+.list-view { width: 100%; min-width: 640px; margin-top: 0.5rem; border-collapse: collapse; }
 .list-view th { text-align: left; cursor: pointer; border-bottom: 1px solid var(--sap-border, #ccc); padding: 0.5rem 0.4rem; font-size: 0.8rem; color: var(--sap-text-muted, #5b738b); text-transform: uppercase; letter-spacing: 0.02em; }
 .list-view td { padding: 0.5rem 0.4rem; border-bottom: 1px solid #f0f0f0; }
 .list-view .num-col { width: 2rem; color: var(--sap-text-muted, #5b738b); }
@@ -1048,5 +1066,5 @@ watch([selectedEntry, radarSize], layoutSideCards)
 The main radar view (A1-A3/F/G from design/DESIGN.md): the D3-rendered
 radar chart itself, the quadrant/ring summary tiles, a selected blip's
 side card, and a sortable/filterable list view - all driven by the same
-`entries`/`searchQuery` props.
+`entries`/`searchQuery` props. The search above the list narrows the list only.
 </docs>

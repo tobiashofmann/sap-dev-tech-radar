@@ -102,6 +102,21 @@ describe('RadarPage.vue: filters and search', () => {
     expect(tiles(wrapper)).toEqual({ Total: 3, ADOPT: 1, USE: 1, HOLD: 0, STOP: 0, Deprecated: 1 })
   })
 
+  test('the search above the list filters the list only, keeping radar and numbers', async () => {
+    const wrapper = mountRadar()
+    const search = wrapper.find('.list-search')
+    const type = async (value: string) => {
+      ;(search.element as HTMLInputElement).value = value
+      await search.trigger('input')
+    }
+    await type('  DIN ')
+    expect(listed(wrapper)).toEqual(['Dingo'])
+    expect(wrapper.find('.list-view tbody td').text()).toBe('3')
+    expect(blips(wrapper)).toHaveLength(4)
+    await type('')
+    expect(listed(wrapper)).toHaveLength(4)
+  })
+
   test('the search narrows by title, ignoring case, and renumbers the blips', async () => {
     const wrapper = mountRadar({ searchQuery: '  DIN ' })
     expect(listed(wrapper)).toEqual(['Dingo'])
