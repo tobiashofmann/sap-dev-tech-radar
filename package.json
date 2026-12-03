@@ -49,7 +49,7 @@
     "clean": "node clean.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "test:coverage": "c8 node --test \"test/**/*.test.ts\"",
-    "test:junit": "mkdir -p radar/qa/reports && node --test --test-reporter=junit --test-reporter-destination=radar/qa/reports/junit.xml \"test/**/*.test.ts\" && npm --prefix app run test:junit",
+    "test:junit": "node -e \"fs.mkdirSync('radar/qa/reports', { recursive: true })\" && node --test --test-reporter=junit --test-reporter-destination=radar/qa/reports/junit.xml \"test/**/*.test.ts\" && npm --prefix app run test:junit",
     "test:ctrf": "npm run test:junit && junit-to-ctrf \"radar/qa/reports/*.xml\" -o radar/qa/reports/ctrf-report.json -t \"node:test, vitest\"",
     "test:allure": "npm run test:junit && allure generate radar/qa/reports -o radar/qa/allure --clean",
     "lint": "npm run lint:ts && npm run lint:html && npm run lint:toml",
