@@ -64,7 +64,7 @@ what's still missing.
 | Build history info | history.ts | `deriveAndArchiveHistory()` (main orchestration, writes `old/releases/**`) | `history.test.ts` — "deriveAndArchiveHistory() (...; fs mocked so nothing is actually written)" | ✅ present |
 | Find and set release dates | history.ts | `getReleaseTags()` | `history.test.ts` — "getReleaseTags() (reads this repo's real git tags, read-only)" | ✅ present |
 | Find and set release dates | release-data.ts | `lastChangedRelease()` | `release-data.test.ts` — "lastChangedRelease()" | ✅ present |
-| Find and set release dates | release-data.ts | `computeChanges()` | `release-data.test.ts` — "computeChanges()" (new/moved/deprecated classification, sorting) | ✅ present |
+| Find and set release dates | release-data.ts | `computeChanges()` | `release-data.test.ts` — "computeChanges()" (new/moved/deprecated classification, sorting; skips the current release's own tag) | ✅ present |
 | Build app release data | release-data.ts | `buildEntry()` | `release-data.test.ts` — "buildEntry() - one reference per quadrant/ring, plus deprecated" + tests for `recommendation` fallback, `since`, `related` | ✅ present |
 | Build app release data | release-data.ts | `resolveRelated()` | `release-data.test.ts` — "resolveRelated()" | ✅ present |
 | Build app release data | release-data.ts | `writeReleaseData()` (writes `radar/data.json`) | `release-data.test.ts` — "writeReleaseData()" | ✅ present |
