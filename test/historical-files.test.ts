@@ -4,12 +4,14 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 // A release tag may contain a definition without [config] or [page]. The
 // derivations have to skip it, not crash. Run for real in a throwaway git
 // repo, as a child process, since both functions read the cwd's git history.
 
-const ROOT = process.cwd();
+// a URL, not a path: on Windows "C:\..." is not a valid import specifier
+const ROOT = pathToFileURL(process.cwd()).href;
 const tmpDirs: string[] = [];
 
 const GOOD = '[page]\ntitle = "Good"\ndescription = "d"\nreason = "r"\nsupport = "s"\n[links]\nhome = "https://example.com"\n[config]\nlabel = "Good"\nring = "USE"\nquadrant = "Tools"\nactive = true\nmoved = 0\ntrend = "stable"\n';

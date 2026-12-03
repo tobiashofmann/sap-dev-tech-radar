@@ -30,6 +30,10 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+          # the root install also installs app/ (postinstall)
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -45,17 +49,6 @@ jobs:
 
       - name: Convert definitions/**/*.toml to JSON/HTML
         run: npm run conv
-
-      - name: Setup Node for the app
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
-      - name: Install app dependencies
-        run: npm ci
-        working-directory: ./app
 
       - name: Test Vue app
         run: npm test

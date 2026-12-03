@@ -57,7 +57,7 @@ function writeMarkdown(): void {
       validateEntry(data, file);
       return data as Definition;
     } catch (err) {
-      throw new Error(`"${file}": ${(err as Error).message}`);
+      throw new Error(`"${file}": ${(err as Error).message}`, { cause: err });
     }
   });
 

@@ -19,24 +19,33 @@
     "doc": "docs"
   },
   "overrides": {
-    "dompurify": "^3.4.17"
+    "dompurify": "^3.4.17",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.10",
+    "glob@>=9.0.0 <14.0.6": "^15.0.0",
+    "typedoc": {
+      "minimatch": "~10.2.6"
+    },
+    "ws@>=8.0.0 <8.23.0": "^8.23.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.4",
     "@typescript-eslint/parser": "^8.74.0",
     "allure": "^3.22.1",
     "browser-sync": "^3.0.2",
     "c8": "^12.0.0",
-    "eslint": "^8.56.0",
-    "eslint-plugin-html": "^7.1.0",
-    "eslint-plugin-toml": "^0.9.2",
-    "glob": "^10.3.10",
+    "eslint": "^10.16.0",
+    "eslint-plugin-html": "^8.2.1",
+    "eslint-plugin-toml": "^1.5.1",
+    "glob": "^15.0.0",
+    "globals": "^17.15.0",
     "js-toml": "^1.0.0",
-    "junit-to-ctrf": "^0.1.0",
+    "junit-to-ctrf": "^0.2.0",
     "typedoc": "^0.28.20",
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "postinstall": "npm ci --prefix app",
     "prestart": "npm run lint && npm run typecheck && npm run test && npm run test:app && npm run conv && npm run build:app",
     "start": "npm --prefix app run preview -- --open",
     "predev": "npm run conv",
@@ -55,8 +64,8 @@
     "test:allure": "npm run test:junit && allure generate radar/qa/reports -o radar/qa/allure --clean",
     "lint": "npm run lint:ts && npm run lint:html && npm run lint:toml",
     "lint:ts": "eslint \"*.ts\" \"test/**/*.ts\"",
-    "lint:toml": "eslint definitions/**/*.toml",
-    "lint:html": "eslint old/**/*.html",
+    "lint:toml": "eslint \"definitions/**/*.toml\"",
+    "lint:html": "eslint \"old/**/*.html\"",
     "typecheck": "tsc && tsc -p tsconfig.types.json",
     "sbom": "node sbom.ts",
     "docs:conv": "typedoc",
