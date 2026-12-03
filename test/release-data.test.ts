@@ -1,6 +1,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import {
   buildEntry,
   resolveRelated,
@@ -139,6 +142,41 @@ describe('release-data.ts: computeChanges()', () => {
     const historyByFilename: Record<string, ReleaseHistoryEntry[]> = { [REF_DEPRECATED.filename]: [{ release: '2025-12', ring: 'STOP' }] };
     const { items } = computeChanges(entries, historyByFilename);
     assert.deepEqual(items.map((i) => i.id), [REF_UI_ADOPT.filename, REF_DEPRECATED.filename]);
+  });
+});
+
+describe('release-data.ts: computeChanges() once the current release is tagged', () => {
+  test('compares against the release before it, not against its own tag', (t) => {
+    // an isolated repo, so the tags don't depend on this repo's releases
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'sdtr-changes-'));
+    const cwd = process.cwd();
+    t.after(() => {
+      process.chdir(cwd);
+      fs.rmSync(repo, { recursive: true, force: true });
+    });
+    process.chdir(repo);
+    const git = (...args: string[]) => execFileSync('git', [
+      '-c', 'user.name=test', '-c', 'user.email=test@example.com',
+      '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args
+    ], { stdio: 'ignore' });
+    git('init');
+    git('commit', '--allow-empty', '-m', 'release');
+    git('tag', '2026.6');
+    git('tag', '2026.12'); // dot form, as released on GitHub
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-15T12:00:00Z') });
+
+    const entries = [REF_UI_ADOPT, REF_TECHNOLOGY_USE, REF_TOOLS_HOLD].map(({ filename, data }) => ({ filename, data }));
+    const { previousRelease, items } = computeChanges(entries, {
+      [REF_UI_ADOPT.filename]: [{ release: '2026-12', ring: 'ADOPT' }], // new in this release
+      [REF_TECHNOLOGY_USE.filename]: [{ release: '2026-06', ring: 'ADOPT' }, { release: '2026-12', ring: 'USE' }],
+      [REF_TOOLS_HOLD.filename]: [{ release: '2026-06', ring: 'HOLD' }, { release: '2026-12', ring: 'HOLD' }]
+    });
+
+    assert.equal(previousRelease, '2026-06');
+    assert.deepEqual(items.map((i) => [i.id, i.type, i.previousRing]), [
+      [REF_UI_ADOPT.filename, 'new', null],
+      [REF_TECHNOLOGY_USE.filename, 'moved', 'ADOPT']
+    ]);
   });
 });
 

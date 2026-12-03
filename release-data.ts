@@ -83,21 +83,24 @@ function buildEntry(data: Definition, filename: string, entryByFilename: EntryLo
 }
 
 /**
- * Compares the current state against the most recently released one
- * (the newest tag each technology's history was derived from) and reports
+ * Compares the current state against the release before it and reports
  * what's new, what moved to its next ring, and what's newly deprecated.
  * Entries with no ring change since then are left out.
+ *
+ * A tag for the current month is the release being built (the deploy runs
+ * after tagging), not its predecessor - comparing against it would always
+ * report no changes, so it is skipped.
  *
  * @param entries current definitions/**\/*.toml files
  * @param historyByFilename oldest first
  */
 function computeChanges(entries: SourceEntry[], historyByFilename: HistoryLookup): Changes {
-  const tags = getReleaseTags();
-  const previousRelease = tags.length ? tags[tags.length - 1].version : null;
+  const currentVersion = currentYearMonth();
+  const previousRelease = getReleaseTags().filter((t) => t.version !== currentVersion).at(-1)?.version ?? null;
   const items: ChangeItem[] = [];
 
   entries.forEach(({ filename, data }) => {
-    const history = historyByFilename[filename] || [];
+    const history = (historyByFilename[filename] || []).filter((h) => h.release !== currentVersion);
     const currentRing = data.config.ring;
     const previousRing = history.length ? history[history.length - 1].ring : null;
 

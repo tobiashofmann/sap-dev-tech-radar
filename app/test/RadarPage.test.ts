@@ -102,6 +102,21 @@ describe('RadarPage.vue: filters and search', () => {
     expect(tiles(wrapper)).toEqual({ Total: 3, ADOPT: 1, USE: 1, HOLD: 0, STOP: 0, Deprecated: 1 })
   })
 
+  test('the search above the list filters the list only, keeping radar and numbers', async () => {
+    const wrapper = mountRadar()
+    const search = wrapper.find('.list-search')
+    const type = async (value: string) => {
+      ;(search.element as HTMLInputElement).value = value
+      await search.trigger('input')
+    }
+    await type('  DIN ')
+    expect(listed(wrapper)).toEqual(['Dingo'])
+    expect(wrapper.find('.list-view tbody td').text()).toBe('3')
+    expect(blips(wrapper)).toHaveLength(4)
+    await type('')
+    expect(listed(wrapper)).toHaveLength(4)
+  })
+
   test('the search narrows by title, ignoring case, and renumbers the blips', async () => {
     const wrapper = mountRadar({ searchQuery: '  DIN ' })
     expect(listed(wrapper)).toEqual(['Dingo'])
@@ -195,5 +210,46 @@ describe('RadarPage.vue: fullscreen and list jump', () => {
 
     mountRadar({ jumpToList: 1 })
     await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('RadarPage: propose change', () => {
+  const dialog = (w: Radar) => w.find('ui5-dialog.propose-dialog')
+
+  test('a "Propose change" button sits above the list and opens the dialog', async () => {
+    const w = mountRadar()
+    const button = w.find('.propose-button')
+    expect(button.text()).toBe('Propose change')
+    expect(button.element.compareDocumentPosition(w.find('.list-view').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    // the UI5 elements aren't registered in jsdom, so `open` stays an attribute
+    expect(dialog(w).attributes('open')).toBe('false')
+    await button.trigger('click')
+    expect(dialog(w).attributes('open')).toBe('true')
+
+    await dialog(w).trigger('close')
+    expect(dialog(w).attributes('open')).toBe('false')
+  })
+
+  test('the dialog points to CONTRIBUTING.md and offers the GitHub issue link', () => {
+    const hrefs = mountRadar().findAll('.propose-dialog a').map((a) => a.attributes('href')!)
+    expect(hrefs.some((h) => h.endsWith('/CONTRIBUTING.md'))).toBe(true)
+    expect(hrefs.filter((h) => h.endsWith('/issues/new'))).toHaveLength(1)
+  })
+
+  test('the button is hidden in fullscreen', async () => {
+    const w = mountRadar()
+    await w.find('.fullscreen-toggle').trigger('click')
+    expect(w.find('.propose-button').exists()).toBe(false)
+  })
+})
+
+describe('RadarPage: propose change form', () => {
+  test('the dialog links to the Microsoft form under its own headline', () => {
+    const w = mountRadar()
+    const headlines = w.findAll('.propose-dialog h3').map((h) => h.text())
+    expect(headlines).toEqual(['Submit via GitHub', 'Submit via form'])
+    expect(w.findAll('.propose-dialog a').map((a) => a.attributes('href'))).toContain('https://forms.cloud.microsoft/r/dUJLw00yNw')
+    expect(w.find('.propose-dialog').text()).not.toContain('vendor-independent')
   })
 })

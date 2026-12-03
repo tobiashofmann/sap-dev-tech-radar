@@ -12,7 +12,8 @@ what's still missing.
   generated detail pages, and the Vue app JSON (`radar/data.json`); and, for `index.ts`
   itself, an end-to-end run against a fixture `definitions/` directory in an isolated temp
   repo, verifying the actual files it writes. `clean.ts` is run the same way against
-  fixture directories.
+  fixture directories, and so is `toml2markdown.ts` (`test/toml2markdown.test.ts`: columns, sorting,
+  escaping).
 - The **Vue app** under `app/`: unit tests of its modules, component tests of its pages, and
   browser tests of the built app.
 
@@ -64,7 +65,7 @@ what's still missing.
 | Build history info | history.ts | `deriveAndArchiveHistory()` (main orchestration, writes `old/releases/**`) | `history.test.ts` — "deriveAndArchiveHistory() (...; fs mocked so nothing is actually written)" | ✅ present |
 | Find and set release dates | history.ts | `getReleaseTags()` | `history.test.ts` — "getReleaseTags() (reads this repo's real git tags, read-only)" | ✅ present |
 | Find and set release dates | release-data.ts | `lastChangedRelease()` | `release-data.test.ts` — "lastChangedRelease()" | ✅ present |
-| Find and set release dates | release-data.ts | `computeChanges()` | `release-data.test.ts` — "computeChanges()" (new/moved/deprecated classification, sorting) | ✅ present |
+| Find and set release dates | release-data.ts | `computeChanges()` | `release-data.test.ts` — "computeChanges()" (new/moved/deprecated classification, sorting; skips the current release's own tag) | ✅ present |
 | Build app release data | release-data.ts | `buildEntry()` | `release-data.test.ts` — "buildEntry() - one reference per quadrant/ring, plus deprecated" + tests for `recommendation` fallback, `since`, `related` | ✅ present |
 | Build app release data | release-data.ts | `resolveRelated()` | `release-data.test.ts` — "resolveRelated()" | ✅ present |
 | Build app release data | release-data.ts | `writeReleaseData()` (writes `radar/data.json`) | `release-data.test.ts` — "writeReleaseData()" | ✅ present |

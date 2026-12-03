@@ -6,6 +6,7 @@
     "release-data.ts",
     "index.ts",
     "sbom.ts",
+    "toml2markdown.ts",
     "types.d.ts"
   ],
   "out": "./radar/qa/api/conv",

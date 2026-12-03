@@ -6,6 +6,7 @@ import { RING_COLORS } from '../ringColors.ts'
 import RingPill from './RingPill.vue'
 import { sanitizeDescription, sanitizeHtml } from '../sanitize.ts'
 import { TREND_ARROWS, TRENDS } from '../trendIcons.ts'
+import { CONTRIBUTING_URL, NEW_ISSUE_URL, PROPOSAL_FORM_URL } from '../proposal.ts'
 import type { Changes, Quadrant, RadarEntry, RadarRing, Ring } from '../../../types.d.ts'
 
 type SortKey = 'number' | 'title' | 'quadrant' | 'ring' | 'lastChangedRelease'
@@ -41,7 +42,10 @@ const emit = defineEmits([
   'open-deprecated'
 ])
 
-const tableWrapRef = ref<HTMLElement | null>(null)
+// where the "List" tab scrolls to: the bar right above the table
+const listBarRef = ref<HTMLElement | null>(null)
+// the "Propose change" dialog above the list
+const proposeOpen = ref(false)
 watch(
   () => props.jumpToList,
   async (value) => {
@@ -53,7 +57,7 @@ watch(
     // (defined below, hoisted) waits out that extra cycle, same fix as
     // layoutSideCards() uses elsewhere in this file.
     await waitForLayout()
-    tableWrapRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    listBarRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   },
   // Clicking "List" from the detail page mounts RadarPage fresh with
   // jumpToList already at its bumped value (App.vue's v-if/v-else-if
@@ -168,8 +172,15 @@ function sortValue(entry: RadarEntry, key: SortKey): string | number {
   }
   return entry[key] ?? ''
 }
+// The search above the list narrows only the list, on top of the filters and
+// the header search - the radar and the blip numbers stay as they are.
+const listQuery = ref('')
+function onListSearchInput(e: Event) {
+  listQuery.value = (e.target as HTMLInputElement).value
+}
 const sortedEntries = computed(() => {
-  const list = [...visibleEntries.value]
+  const q = listQuery.value.trim().toLowerCase()
+  const list = visibleEntries.value.filter((e) => e.title.toLowerCase().includes(q))
   list.sort((a, b) => {
     const av = sortValue(a, sortKey.value)
     const bv = sortValue(b, sortKey.value)
@@ -769,7 +780,54 @@ watch([selectedEntry, radarSize], layoutSideCards)
       </div>
     </div>
 
-    <div v-if="!isFullscreen" ref="tableWrapRef" class="table-wrap">
+    <div v-if="!isFullscreen" ref="listBarRef" class="list-bar">
+      <ui5-input
+        class="list-search"
+        type="Search"
+        placeholder="Search technology..."
+        accessible-name="Search the list"
+        show-clear-icon
+        :value="listQuery"
+        @input="onListSearchInput"
+      ></ui5-input>
+      <ui5-button class="propose-button" icon="add" design="Transparent" @click="proposeOpen = true">Propose change</ui5-button>
+    </div>
+
+    <ui5-dialog
+      class="propose-dialog"
+      accessible-name="Propose a change"
+      header-text="Propose a change"
+      :open="proposeOpen"
+      @close="proposeOpen = false"
+    >
+      <div class="propose-body">
+        <p>Everyone can propose a new technology or a change to an existing one. Proposals are
+          collected, checked and voted on before a release.</p>
+
+        <h3>Submit via GitHub</h3>
+        <p class="propose-muted">Needs a GitHub account. Describe the technology or the change and why.</p>
+        <p><b>Before you submit anything</b>, read the
+          <a :href="CONTRIBUTING_URL" target="_blank" rel="noopener">contribution guide (CONTRIBUTING.md) &#8599;</a>.
+          It explains the template, the file naming and the required information.</p>
+        <div class="propose-links">
+          <a :href="NEW_ISSUE_URL" target="_blank" rel="noopener">Open a new GitHub issue &#8599;</a>
+        </div>
+
+        <template v-if="PROPOSAL_FORM_URL">
+          <h3>Submit via form</h3>
+          <p class="propose-muted">A short Microsoft Office form, easy to use. The technology name and your
+            name are required; all other information about the technology is optional.</p>
+          <div class="propose-links">
+            <a :href="PROPOSAL_FORM_URL" target="_blank" rel="noopener">Suggest a change or a new technology &#8599;</a>
+          </div>
+        </template>
+      </div>
+      <div slot="footer">
+        <ui5-button @click="proposeOpen = false">Close</ui5-button>
+      </div>
+    </ui5-dialog>
+
+    <div v-if="!isFullscreen" class="table-wrap">
       <table class="list-view">
         <thead>
           <tr>
@@ -900,7 +958,11 @@ watch([selectedEntry, radarSize], layoutSideCards)
   color: var(--sap-text-muted, #5b738b);
 }
 .radar-card-wrapper { position: relative; flex: 0 0 auto; width: 600px; }
-.radar-card { display: block; width: 100%; }
+/* ui5-card puts its content in an inline-block busy indicator; the line box
+   around it adds a few px of descender space below the radar, so the
+   card ends lower than the side cards. line-height is inherited into the
+   shadow DOM, so zeroing it removes the gap. */
+.radar-card { display: block; width: 100%; line-height: 0; }
 .fullscreen-toggle {
   position: absolute;
   top: -14px;
@@ -910,7 +972,7 @@ watch([selectedEntry, radarSize], layoutSideCards)
   background: var(--sap-tile-bg, #fff);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
 }
-.radar-card-inner { position: relative; padding: 1rem; aspect-ratio: 1 / 1; }
+.radar-card-inner { position: relative; padding: 1rem; aspect-ratio: 1 / 1; line-height: normal; }
 
 .blip-tooltip {
   position: absolute;
@@ -969,7 +1031,14 @@ watch([selectedEntry, radarSize], layoutSideCards)
 .rings-glance .row-text { display: flex; flex-direction: column; gap: 0.2rem; }
 .rings-glance .row-text span { color: var(--sap-text-muted, #5b738b); }
 .table-wrap { overflow-x: auto; }
-.list-view { width: 100%; min-width: 640px; margin-top: 1.5rem; border-collapse: collapse; }
+.list-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 1.5rem; }
+.list-search { width: 15rem; }
+.propose-dialog { width: 560px; max-width: 95vw; }
+.propose-body { padding: 0.5rem 0.5rem 0; }
+.propose-body h3 { margin: 1.25rem 0 0.25rem; font-size: 1rem; }
+.propose-muted { color: var(--sap-text-muted, #5b738b); margin: 0 0 0.5rem; }
+.propose-links { display: flex; flex-direction: column; gap: 0.4rem; }
+.list-view { width: 100%; min-width: 640px; margin-top: 0.5rem; border-collapse: collapse; }
 .list-view th { text-align: left; cursor: pointer; border-bottom: 1px solid var(--sap-border, #ccc); padding: 0.5rem 0.4rem; font-size: 0.8rem; color: var(--sap-text-muted, #5b738b); text-transform: uppercase; letter-spacing: 0.02em; }
 .list-view td { padding: 0.5rem 0.4rem; border-bottom: 1px solid #f0f0f0; }
 .list-view .num-col { width: 2rem; color: var(--sap-text-muted, #5b738b); }
@@ -997,5 +1066,5 @@ watch([selectedEntry, radarSize], layoutSideCards)
 The main radar view (A1-A3/F/G from design/DESIGN.md): the D3-rendered
 radar chart itself, the quadrant/ring summary tiles, a selected blip's
 side card, and a sortable/filterable list view - all driven by the same
-`entries`/`searchQuery` props.
+`entries`/`searchQuery` props. The search above the list narrows the list only.
 </docs>

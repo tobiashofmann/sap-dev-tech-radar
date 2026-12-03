@@ -28,7 +28,7 @@
  */
 'use strict';
 
-import { execFileSync } from 'node:child_process';
+import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -48,7 +48,9 @@ interface Bom {
  * @returns parsed CycloneDX BOM
  */
 function runNpmSbom(cwd: string): Bom {
-  const raw = execFileSync('npm', ['sbom', '--sbom-format', 'cyclonedx'], { cwd, encoding: 'utf8' });
+  // through a shell: on Windows npm is npm.cmd, which execFile can't start.
+  // The command is a constant, so there is nothing to escape.
+  const raw = execSync('npm sbom --sbom-format cyclonedx', { cwd, encoding: 'utf8' });
   return JSON.parse(raw);
 }
 

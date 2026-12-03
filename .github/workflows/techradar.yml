@@ -65,6 +65,9 @@ jobs:
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
       - name: Build with Node.js
         run: ${{ steps.detect-package-manager.outputs.manager }} run conv
+      # radar/radar.md, published as <site>/radar.md
+      - name: Generate the Markdown overview
+        run: ${{ steps.detect-package-manager.outputs.manager }} run md
       - name: Install app dependencies
         run: npm ci
         working-directory: ./app
