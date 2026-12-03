@@ -1,0 +1,51 @@
+# SAP Development Tech Radar (SDTR)
+
+> A community-driven, vendor-independent radar of SAP technology recommendations for SAP developers. Each technology is placed in a quadrant and a ring that states its currently recommended usage. The SDTR is independent from SAP.
+
+The radar has four quadrants (UI, Technology, Tools, Frameworks) and four rings:
+
+- ADOPT: new technologies in a stabilization and adoption phase, to be assessed soon
+- USE: currently recommended, supported, stable, with a roadmap
+- HOLD: only when there is no alternative; don't start new projects with it
+- STOP: obsolete, with a successor and a defined end of life; migrate away
+
+DEPRECATED technologies are outdated. They are removed from the radar and listed separately.
+
+Rings only move forward: ADOPT, USE, HOLD, STOP, DEPRECATED. Each technology has a trend (positive, stable, negative) indicating whether a ring change is expected within about 12 months. The recommendations are not tied to a product version, and technologies in the same ring do not compete with each other.
+
+Releases are named YYYY-MM. Changes are proposed by the community, quality checked and voted on before a release. SAP employees can propose changes but cannot vote.
+
+## How the blips are created
+
+A blip is one technology on the radar.
+
+1. Each technology is described in one TOML file, `definitions/<quadrant>/<id>.toml`, with its description, reasoning, support status, links, ring, quadrant, trend and related technologies.
+2. A conversion step validates all files and writes them to `data.json`. The ring history of each technology is derived from the release tags in git.
+3. The web app draws a blip for every technology that is not DEPRECATED, inside the sector given by its quadrant and ring. The exact position within the sector is derived from the technology's id, so it stays the same between visits. It carries no meaning of its own.
+4. The color of a blip shows its ring. Its number is assigned alphabetically by short label over the currently shown technologies, so it can change when the radar is filtered.
+
+## Features
+
+- Interactive radar with details on hover and selection, and a fullscreen view
+- Filters by quadrant, ring and trend, and a search by technology name
+- Sortable and searchable list of the technologies
+- Detail page per technology: recommendation, reasoning, support, links, related technologies and ring history
+- Changes view: new, moved and deprecated technologies, comparable between any two releases
+- Page of deprecated technologies
+- Release selector to view past releases
+- Dialog to propose a new technology or a change
+
+## Content
+
+- [Radar as Markdown](https://tobiashofmann.github.io/sap-dev-tech-radar/radar.md): all technologies of the current radar, including deprecated ones, as one table per quadrant (label, ring, trend, deprecated since, related, support)
+- [Radar as JSON](https://tobiashofmann.github.io/sap-dev-tech-radar/data.json): full data of the current radar, including descriptions, reasoning, links, ring history and changes
+- [Release list](https://tobiashofmann.github.io/sap-dev-tech-radar/releases/manifest.json): past releases; each is available as `releases/<version>/data.json`
+- [Web app](https://tobiashofmann.github.io/sap-dev-tech-radar/): the interactive radar
+
+## Project
+
+- [GitHub repository](https://github.com/tobiashofmann/sap-dev-tech-radar): source code and technology definitions
+- [README](https://github.com/tobiashofmann/sap-dev-tech-radar/blob/main/README.md): purpose, rings, trends and how to read the radar
+- [Contribution guide](https://github.com/tobiashofmann/sap-dev-tech-radar/blob/main/CONTRIBUTING.md): how to propose a technology or a change
+- [Publishing process](https://github.com/tobiashofmann/sap-dev-tech-radar/blob/main/PROCESS.md): proposals, quality check, vote and release
+- [MCP server](https://github.com/tobiashofmann/sap-dev-tech-radar/blob/main/mcp/README.md): query the radar from AI clients
