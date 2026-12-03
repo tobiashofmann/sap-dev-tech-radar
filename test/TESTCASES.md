@@ -12,7 +12,8 @@ what's still missing.
   generated detail pages, and the Vue app JSON (`radar/data.json`); and, for `index.ts`
   itself, an end-to-end run against a fixture `definitions/` directory in an isolated temp
   repo, verifying the actual files it writes. `clean.ts` is run the same way against
-  fixture directories.
+  fixture directories, and so is `toml2markdown.ts` (`test/toml2markdown.test.ts`: columns, sorting,
+  escaping).
 - The **Vue app** under `app/`: unit tests of its modules, component tests of its pages, and
   browser tests of the built app.
 

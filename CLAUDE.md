@@ -15,6 +15,7 @@ English only, for everything: code, comments, commit messages, PR descriptions, 
 ```sh
 npm i              # install dependencies
 npm run conv        # convert definitions/**/*.toml -> old/config.json + old/html/*.html + old/deprecated.html + old/releases/** + radar/data.json + radar/releases/**, then copy old/ -> radar/old/ (publish-old.ts)
+npm run md            # write all technologies as Markdown tables (one per quadrant) to radar/radar.md (toml2markdown.ts); not part of conv
 npm run clean         # delete every generated artifact (clean.ts), see below
 npm run start        # vite preview of the built ./radar (no live reload); `prestart` lints, tests, converts and builds first
 npm run dev          # vite dev server for app/ with hot module replacement; `predev` runs conv first
