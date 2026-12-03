@@ -14,8 +14,8 @@ conversion pipeline in [types.d.ts](../types.d.ts).
 
 - Node.js 24 LTS (Node 24 or newer, see `engines` in `package.json`; `.nvmrc`
   in the repo root selects it for nvm/fnm).
-- Dependencies installed in both places: `npm i` in the repo root and in
-  `app/`.
+- Dependencies installed: `npm i` in the repo root also installs the ones in
+  `app/`. After changing them, run `npm i` in `app/` to update its lockfile.
 - The radar data. The app fetches `radar/data.json` and `radar/releases/**`,
   which `npm run conv` in the repo root generates from `definitions/`.
 

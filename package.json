@@ -45,6 +45,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "postinstall": "npm ci --prefix app",
     "prestart": "npm run lint && npm run typecheck && npm run test && npm run test:app && npm run conv && npm run build:app",
     "start": "npm --prefix app run preview -- --open",
     "predev": "npm run conv",
