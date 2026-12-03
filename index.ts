@@ -44,7 +44,9 @@ function reportError(err: Error): void {
 // is written
 //
 const entries: ParsedFile[] = [];
-glob.sync( tomlFilePath ).forEach( function( file ) {
+// sorted: glob's own order is arbitrary, and the generated files (the tracked
+// old/deprecated.html among them) must not change from one run to the next
+glob.sync( tomlFilePath ).sort().forEach( function( file ) {
 
     const filename = getFilename(file);
 
