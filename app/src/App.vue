@@ -516,6 +516,26 @@ function openDeprecated() {
   padding: 0.75rem 1.5rem 1.25rem;
   border-top: 1px solid var(--sap-border, #e4e7eb);
 }
+
+/* Smartphones (tablets start at ~744px portrait, so they keep the layout
+   above): the header's actions wrap onto their own full-width rows -
+   search first, then release select and info button - instead of one
+   ~500px row that made every page scroll sideways. */
+@media (max-width: 743px) {
+  .page-header { padding: 0.75rem 1rem; gap: 0.5rem; }
+  .header-left { gap: 0.25rem; width: 100%; }
+  .page-header h1 { font-size: 1.1rem; margin: 0; }
+  .tabs { width: 100%; gap: 0; }
+  .tabs button { flex: 1 1 0; }
+  .header-actions { width: 100%; flex-wrap: wrap; gap: 0.5rem; }
+  .header-actions .search { width: 100%; }
+  .header-actions .release-select { flex: 1 1 auto; width: auto; min-width: 0; }
+  .error, .not-implemented { padding: 1rem; }
+  .historical-notice { margin: 0.75rem 1rem; }
+  .info-dialog { width: calc(100vw - 1rem); max-width: calc(100vw - 1rem); }
+  .info-header, .info-section { padding-left: 1rem; padding-right: 1rem; }
+  .info-grid { grid-template-columns: 6rem minmax(0, 1fr); overflow-wrap: anywhere; }
+}
 </style>
 
 <docs>

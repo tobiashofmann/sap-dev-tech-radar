@@ -255,10 +255,10 @@ const filteredItems = computed(() => {
           </thead>
           <tbody>
             <tr v-for="i in filteredItems" :key="i.id" @click="emit('open-detail', i.id)">
-              <td><a href="#" @click.prevent="emit('open-detail', i.id)">{{ i.title }}</a></td>
-              <td>{{ i.quadrant }}</td>
-              <td><span class="change-type" :class="i.type">{{ TYPE_LABEL[i.type] }}</span></td>
-              <td>
+              <td class="col-title"><a href="#" @click.prevent="emit('open-detail', i.id)">{{ i.title }}</a></td>
+              <td class="col-quadrant">{{ i.quadrant }}</td>
+              <td class="col-change"><span class="change-type" :class="i.type">{{ TYPE_LABEL[i.type] }}</span></td>
+              <td class="col-ring">
                 <span class="ring-cell">
                   <RingPill v-if="i.previousRing" :ring="i.previousRing" />
                   <span v-else class="lab">&ndash;</span>
@@ -267,7 +267,7 @@ const filteredItems = computed(() => {
                 </span>
               </td>
               <!-- v-html, not {{ }}: reason may contain <br> line breaks (see sanitize.ts) -->
-              <td v-html="sanitizeHtml(i.reason)"></td>
+              <td class="col-reason" v-html="sanitizeHtml(i.reason)"></td>
             </tr>
             <tr v-if="!filteredItems.length">
               <td colspan="5" class="empty">No changes match these filters.</td>
@@ -338,6 +338,50 @@ h1 { font-size: 1.5rem; margin: 0 0 0.4rem; }
 .ring-cell { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
 .ring-cell .lab { color: var(--sap-text-muted, #5b738b); }
 .ring-cell .arrow { color: var(--sap-text-muted, #5b738b); }
+
+/* Smartphones: every table row becomes a small card - title and change
+   type on top, quadrant and ring move below, the reason across the full
+   width - so all five columns stay visible without scrolling sideways.
+   The headers are hidden; each value explains itself in this layout. */
+@media (max-width: 743px) {
+  .changes-page { padding: 1rem; }
+  .tiles { gap: 0.5rem; }
+  .tiles ui5-card.tile { min-width: 0; }
+  .tile-body { padding: 0.5rem 0.6rem; }
+  /* one line, so the three counts stay level ("⊘ Deprecated" wrapped) */
+  .tile-label { font-size: 0.7rem; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.1rem; }
+  .tile-count { font-size: 1.3rem; }
+  .filters { gap: 0.5rem; }
+  .compare-select { width: 100%; margin-left: 0; }
+  .card-body { padding: 0.25rem 1rem 0.5rem; }
+  .changes-table thead { display: none; }
+  .changes-table, .changes-table tbody { display: block; }
+  .changes-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title change"
+      "quadrant ring"
+      "reason reason";
+    gap: 0.3rem 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .changes-table tbody tr:last-child { border-bottom: none; }
+  .changes-table td { padding: 0; border-bottom: none; }
+  .changes-table .col-title { grid-area: title; font-weight: 600; overflow-wrap: anywhere; }
+  .changes-table .col-change { grid-area: change; justify-self: end; }
+  .changes-table .col-quadrant { grid-area: quadrant; color: var(--sap-text-muted, #5b738b); font-size: 0.85rem; }
+  .changes-table .col-ring { grid-area: ring; justify-self: end; }
+  .changes-table .col-reason { grid-area: reason; color: var(--sap-text-muted, #5b738b); font-size: 0.85rem; overflow-wrap: anywhere; }
+  .changes-table .empty { grid-column: 1 / -1; }
+}
+
+/* the narrowest phones (320px): just enough room for "⊘ Deprecated" */
+@media (max-width: 359px) {
+  .tiles { gap: 0.4rem; }
+  .tile-body { padding: 0.5rem 0.4rem; }
+}
 </style>
 
 <docs>

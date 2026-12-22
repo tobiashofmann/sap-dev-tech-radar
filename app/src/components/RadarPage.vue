@@ -83,6 +83,22 @@ const isFullscreen = ref(false)
 const hoveredId = ref<string | null>(null)
 const tooltipPos = ref({ x: 0, y: 0 })
 
+// Smartphone layout (same breakpoint as the CSS's max-width: 743px rules):
+// the radar is only ~350px wide there, so blips get larger invisible tap
+// targets, a tooltip of a blip in the right half opens to its left (it
+// would stick out of the screen otherwise), and the side cards grow with
+// their content instead of scrolling inside the page. Tablets and desktops
+// never match it, so their behavior is unchanged.
+const PHONE_QUERY = '(max-width: 743px)'
+const phoneMedia = typeof window.matchMedia === 'function' ? window.matchMedia(PHONE_QUERY) : null
+const isPhone = ref(phoneMedia?.matches ?? false)
+function onPhoneMediaChange(e: MediaQueryListEvent) {
+  isPhone.value = e.matches
+}
+phoneMedia?.addEventListener('change', onPhoneMediaChange)
+onBeforeUnmount(() => phoneMedia?.removeEventListener('change', onPhoneMediaChange))
+const tooltipFlipLeft = ref(false)
+
 watch(
   () => props.preselectId,
   (id) => { if (id) selectedId.value = id },
@@ -263,6 +279,19 @@ function blipScreenPos(d: RadarEntry) {
   }
 }
 
+function showTooltip(d: RadarEntry) {
+  hoveredId.value = d.id
+  tooltipPos.value = blipScreenPos(d)
+  const pos = blipPosition(d.id, d.quadrant, d.ring, OUTER_RADIUS)
+  tooltipFlipLeft.value = isPhone.value && (pos?.x ?? 0) > 0
+}
+
+function hideTooltip(d: RadarEntry) {
+  if (hoveredId.value === d.id) {
+    hoveredId.value = null
+  }
+}
+
 function renderChart() {
   const svg = d3.select(chart.value)
   svg.selectAll('*').remove()
@@ -372,6 +401,22 @@ function renderChart() {
     .attr('opacity', 0.22)
     .style('pointer-events', 'none')
 
+  // Phones only: a transparent, larger circle under each blip, so a
+  // finger doesn't have to hit the ~4px-wide blip itself. Drawn before
+  // the blips, so a tap right on a blip still goes to the blip.
+  g.selectAll<SVGCircleElement, RadarEntry>('circle.blip-hit')
+    .data(isPhone.value ? visibleEntries.value : [], (d) => d.id)
+    .join('circle')
+    .attr('class', 'blip-hit')
+    .attr('cx', (d) => blipPosition(d.id, d.quadrant, d.ring, OUTER_RADIUS)?.x ?? 0)
+    .attr('cy', (d) => blipPosition(d.id, d.quadrant, d.ring, OUTER_RADIUS)?.y ?? 0)
+    .attr('r', 18)
+    .attr('fill', 'transparent')
+    .style('cursor', 'pointer')
+    .on('click', (_, d) => selectEntry(d.id))
+    .on('mouseenter', (_, d) => showTooltip(d))
+    .on('mouseleave', (_, d) => hideTooltip(d))
+
   g.selectAll<SVGCircleElement, RadarEntry>('circle.blip')
     .data(visibleEntries.value, (d) => d.id)
     .join('circle')
@@ -388,15 +433,8 @@ function renderChart() {
     .attr('stroke-width', (d) => (d.id === hoveredId.value && d.id !== selectedId.value ? 2.5 : 2))
     .style('cursor', 'pointer')
     .on('click', (_, d) => selectEntry(d.id))
-    .on('mouseenter', function (_, d) {
-      hoveredId.value = d.id
-      tooltipPos.value = blipScreenPos(d)
-    })
-    .on('mouseleave', (_, d) => {
-      if (hoveredId.value === d.id) {
-        hoveredId.value = null
-      }
-    })
+    .on('mouseenter', (_, d) => showTooltip(d))
+    .on('mouseleave', (_, d) => hideTooltip(d))
 
   // Each blip's radar-wide number (see blipNumbers above), shown in
   // every mode, not just fullscreen - the same number is the list view's
@@ -418,7 +456,7 @@ function renderChart() {
 }
 
 onMounted(renderChart)
-watch([visibleEntries, selectedId, isFullscreen, hoveredId], renderChart)
+watch([visibleEntries, selectedId, isFullscreen, hoveredId, isPhone], renderChart)
 
 // Fixed rule: the radar card's bottom edge lines up with the side cards
 // column's bottom edge, and side-cards fills the rest of the row (up to
@@ -548,6 +586,15 @@ async function layoutSideCards() {
   if (!radarSize.value || !primaryCard.value) {
     return
   }
+  if (isPhone.value) {
+    // stacked below the radar, the cards simply grow with their content
+    for (const body of [primaryBody.value, glanceBody.value]) {
+      if (body) body.style.maxHeight = ''
+    }
+    primaryScroll.value = { up: false, down: false }
+    glanceScroll.value = { up: false, down: false }
+    return
+  }
   const total = radarSize.value
 
   capBodyHeight(primaryCard.value, primaryBody.value, total * 0.6)
@@ -563,7 +610,7 @@ async function layoutSideCards() {
   checkScrollFade(glanceBody.value, glanceScroll.value)
 }
 
-watch([selectedEntry, radarSize], layoutSideCards)
+watch([selectedEntry, radarSize, isPhone], layoutSideCards)
 </script>
 
 <template>
@@ -649,6 +696,7 @@ watch([selectedEntry, radarSize], layoutSideCards)
         <div
           v-if="hoveredEntry"
           class="blip-tooltip"
+          :class="{ 'flip-left': tooltipFlipLeft }"
           :style="{ left: tooltipPos.x + 'px', top: tooltipPos.y + 'px' }"
         >
           <div class="tooltip-title">{{ hoveredEntry.title }}</div>
@@ -835,7 +883,7 @@ watch([selectedEntry, radarSize], layoutSideCards)
             <th @click="sortBy('title')">Technology</th>
             <th @click="sortBy('quadrant')">Quadrant</th>
             <th @click="sortBy('ring')">Ring</th>
-            <th>Trend</th>
+            <th class="col-trend">Trend</th>
             <th @click="sortBy('lastChangedRelease')">Updated</th>
           </tr>
         </thead>
@@ -847,11 +895,11 @@ watch([selectedEntry, radarSize], layoutSideCards)
             @click="selectEntry(e.id)"
           >
             <td class="num-col">{{ blipNumbers[e.id] }}</td>
-            <td><a href="#" @click.prevent="emit('open-detail', e.id)">{{ e.title }}</a></td>
-            <td>{{ e.quadrant }}</td>
-            <td><RingPill :ring="e.ring" /></td>
-            <td>{{ TREND_ARROWS[e.trend] }} {{ e.trend }}</td>
-            <td>{{ e.lastChangedRelease ?? 'current' }}</td>
+            <td class="col-title"><a href="#" @click.prevent="emit('open-detail', e.id)">{{ e.title }}</a></td>
+            <td class="col-quadrant">{{ e.quadrant }}</td>
+            <td class="col-ring"><RingPill :ring="e.ring" /></td>
+            <td class="col-trend">{{ TREND_ARROWS[e.trend] }} {{ e.trend }}</td>
+            <td class="col-updated">{{ e.lastChangedRelease ?? 'current' }}</td>
           </tr>
         </tbody>
       </table>
@@ -1057,8 +1105,79 @@ watch([selectedEntry, radarSize], layoutSideCards)
   .side-cards ui5-card { width: 100%; }
 }
 
-@media (max-width: 600px) {
-  .tiles ui5-card.tile { flex: 1 1 calc(50% - 0.75rem); }
+/* Smartphones: everything fits the screen width - three compact tiles per
+   row, list rows as small cards instead of a table that scrolls sideways,
+   and in fullscreen the quadrant lists below the radar instead of in
+   ~50px-wide margins next to it. */
+@media (max-width: 743px) {
+  .radar-page { padding: 0.75rem 1rem 1.5rem; }
+  .tiles { gap: 0.5rem; }
+  .tiles ui5-card.tile { flex: 1 1 calc(33.333% - 0.5rem); min-width: 0; }
+  .tile-body { padding: 0.5rem 0.6rem; }
+  .tile-label { font-size: 0.7rem; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.1rem; }
+  .tile-count { font-size: 1.3rem; }
+  .filters { gap: 0.5rem; }
+  .filter-label { min-width: 4.25rem; }
+  .chip { padding: 0.35rem 0.75rem; }
+  .main-area { gap: 1rem; }
+  .fullscreen-toggle { top: -10px; right: -10px; }
+  .radar-card-inner { padding: 0.5rem; }
+  .blip-tooltip { min-width: 0; width: max-content; max-width: 60vw; }
+  .blip-tooltip.flip-left { transform: translate(calc(-100% - 14px), -50%); }
+  .list-bar { margin-top: 1rem; }
+  .list-search { flex: 1 1 auto; width: auto; min-width: 0; }
+  .propose-dialog { width: calc(100vw - 1rem); max-width: calc(100vw - 1rem); }
+
+  /* list: the header row becomes a row of sort buttons (Trend can't be
+     sorted, so it's left out there - its value is still in every row),
+     each row a card: number | title, ring | quadrant, trend, updated */
+  .list-view, .list-view thead, .list-view tbody { display: block; min-width: 0; }
+  .list-view thead tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding-bottom: 0.5rem; }
+  .list-view thead tr::before { content: "Sort by:"; font-size: 0.8rem; color: var(--sap-text-muted, #5b738b); }
+  .list-view th {
+    border: 1px solid var(--sap-border, #d9d9d9);
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem;
+    background: #fff;
+    width: auto;
+    font-size: 0.7rem;
+  }
+  .list-view th.col-trend { display: none; }
+  .list-view tbody tr {
+    display: grid;
+    grid-template-columns: 2rem auto auto minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .list-view td { padding: 0; border-bottom: none; }
+  .list-view td.num-col { grid-column: 1; grid-row: 1 / span 2; align-self: start; width: auto; }
+  .list-view .col-title { grid-column: 2 / 5; grid-row: 1; overflow-wrap: anywhere; }
+  .list-view .col-ring { grid-column: 5; grid-row: 1; justify-self: end; }
+  .list-view .col-quadrant,
+  .list-view .col-trend,
+  .list-view .col-updated { grid-row: 2; font-size: 0.8rem; color: var(--sap-text-muted, #5b738b); white-space: nowrap; }
+  .list-view .col-quadrant { grid-column: 2; }
+  .list-view .col-trend { grid-column: 3; }
+  .list-view .col-updated { grid-column: 4 / 6; }
+  .list-view .col-updated { white-space: normal; }
+  .list-view .col-updated::before { content: "Updated "; }
+
+  /* fullscreen: radar across the full width, quadrant lists below it */
+  .radar-page.fullscreen { padding-top: 1rem; }
+  .radar-page.fullscreen .main-area { align-items: stretch; padding: 0 1rem; }
+  .radar-page.fullscreen .radar-card-wrapper { width: 100% !important; }
+  .quadrant-legend {
+    position: static;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .quadrant-legend.legend-left,
+  .quadrant-legend.legend-right { padding: 0; }
+  .legend-block ol { overflow-y: visible; }
 }
 </style>
 

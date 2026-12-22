@@ -123,6 +123,11 @@ li { margin-bottom: 0.25rem; }
 .quadrant-table tr:last-child th, .quadrant-table tr:last-child td { border-bottom: none; }
 .ring-table th, .quadrant-table th { white-space: nowrap; font-weight: 600; width: 1%; }
 .ring-table :deep(.ring-pill) { vertical-align: middle; }
+
+@media (max-width: 743px) {
+  .about-page { padding: 1rem; }
+  .card-body { padding: 0.25rem 1rem 1rem; }
+}
 </style>
 
 <docs>

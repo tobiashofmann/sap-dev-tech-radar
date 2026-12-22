@@ -181,3 +181,73 @@ test.describe('further pages', () => {
     await expect(page.locator('.info-grid')).toContainText(version)
   })
 })
+
+// Everything up to 743px wide (below the smallest iPad) gets the phone
+// layout: checked on a small phone in portrait and a phone in landscape.
+for (const viewport of [{ width: 360, height: 780 }, { width: 667, height: 375 }]) test.describe(`smartphone layout, ${viewport.width}px wide`, () => {
+  test.use({ viewport, hasTouch: true, isMobile: true })
+
+  /**
+   * Elements wider than the screen, scrolling sideways inside it, or cut
+   * off at the edge of the ui5-card around them (which clips its content).
+   */
+  const sidewaysOverflow = (page: Page) => page.evaluate(() => {
+    const width = document.documentElement.clientWidth
+    const found: string[] = []
+    if (document.documentElement.scrollWidth > width) {
+      found.push(`page: ${document.documentElement.scrollWidth}px`)
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+      if (/(auto|scroll)/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1) {
+        found.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}: ${el.scrollWidth}px`)
+      }
+      const card = el.parentElement?.closest('ui5-card')
+      const right = el.getBoundingClientRect().right
+      // text cut off on purpose (an ellipsis inside its own overflow: hidden box) is fine
+      let clippedBefore = false
+      for (let p = el.parentElement; p && p !== card; p = p.parentElement) {
+        if (getComputedStyle(p).overflowX !== 'visible') clippedBefore = true
+      }
+      if (card && !clippedBefore && el.getBoundingClientRect().width > 0 && right > card.getBoundingClientRect().right + 1) {
+        found.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}: cut off at ${Math.round(right)}px`)
+      }
+    }
+    return found
+  })
+
+  for (const { name, path, ready } of [
+    { name: 'radar', path: './', ready: '.list-view tbody tr' },
+    { name: 'technology details', path: `./details/${sample.id}`, ready: '.detail-page h1' },
+    { name: 'changes', path: './changes', ready: '.changes-table' },
+    { name: 'deprecated', path: './deprecated', ready: '.deprecated-table' },
+    { name: 'about', path: './about', ready: '.about-page' },
+    { name: 'privacy', path: './privacy', ready: '.privacy-page' }
+  ]) {
+    test(`fits the ${name} page into the screen width`, async ({ page }) => {
+      await page.goto(path)
+      await expect(page.locator(ready).first()).toBeVisible()
+      await expect.poll(() => sidewaysOverflow(page)).toEqual([])
+    })
+  }
+
+  test('shows every column of the list', async ({ page }) => {
+    await page.goto('./')
+    const row = page.locator('.list-view tbody tr', { has: page.getByRole('link', { name: sample.title, exact: true }) })
+    for (const column of ['.num-col', '.col-title', '.col-quadrant', '.col-ring', '.col-trend', '.col-updated']) {
+      await expect(row.locator(column)).toBeVisible()
+    }
+    await expect(row.locator('.col-quadrant')).toHaveText(sample.quadrant)
+  })
+
+  test('shows the tooltip of a tapped blip within the screen', async ({ page }) => {
+    await page.goto('./')
+    await expect(blips(page)).toHaveCount(onRadar.length)
+    // the right-most blip: its tooltip has the least room to the right
+    const boxes = await blips(page).evaluateAll((all) => all.map((b) => b.getBoundingClientRect().right))
+    await blips(page).nth(boxes.indexOf(Math.max(...boxes))).tap({ force: true })
+    const tooltip = page.locator('.blip-tooltip')
+    await expect(tooltip).toBeVisible()
+    await expect(page.locator('ui5-card-header[title-text="Selected technology"]')).toHaveAttribute('subtitle-text', (await tooltip.locator('.tooltip-title').textContent())!)
+    await expect.poll(() => sidewaysOverflow(page)).toEqual([])
+  })
+})
