@@ -1,6 +1,6 @@
 # Mobile-friendly layout of the SAP Development Tech Radar for smartphone users
 
-<!-- canvas-meta: branch=feat/mobile-optimization; lang=en; phase=ongoing; created=2026-12-22; updated=2026-12-22 -->
+<!-- canvas-meta: branch=feat/mobile-optimization; lang=en; phase=final; created=2026-12-22; updated=2026-12-22 -->
 
 ![Action Canvas](feat-mobile-optimization.png)
 
@@ -17,6 +17,7 @@
 - Links to the radar are often opened on a smartphone.
 - There the layout breaks: the header, the tables and the detail page are wider than the screen.
 - Users must scroll sideways, and the detail page shows one word per line.
+- Only the new app is covered; the legacy site under `/old/` stays as it is.
 
 ## Added Value
 - Radar links shared to phones are readable without zooming or sideways scrolling.
@@ -53,8 +54,4 @@
 - [x] Phone layout for header, radar, list, detail, changes, deprecated, dialogs — AI — next step
 - [x] Browser test: no horizontal scrolling at phone width — AI — next step
 - [x] Compare tablet/desktop screenshots before and after — AI — next step
-- [ ] Review on a real smartphone — _open_ — before merging
-
-## Open Points
-- Who reviews the change on a real smartphone?
-- The legacy site under `/old/` is out of scope; should it get a mobile layout later?
+- [ ] Review on a real smartphone — Requester — before merging
