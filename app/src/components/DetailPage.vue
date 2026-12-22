@@ -356,7 +356,10 @@ const positionOnRadar = computed(() => {
 }
 .timeline-item.now .ring-chip { box-shadow: 0 0 0 3px rgba(0, 100, 217, 0.15); border-color: var(--sap-adopt, #0064d9); }
 
-.reference-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+/* minmax(0, ...), not plain 1fr: a long link name is cut off with its
+   ellipsis instead of widening its column - and with it the card or the
+   whole page - past the screen */
+.reference-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .reference-chip {
   display: flex;
   align-items: center;
@@ -387,7 +390,20 @@ th, td { text-align: left; padding: 0.4rem 0.3rem; border-bottom: 1px solid #f0f
 }
 
 @media (max-width: 640px) {
-  .reference-grid { grid-template-columns: 1fr; }
+  .reference-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Smartphones: the ring/quadrant/trend tags go below the title instead
+   of next to it - side by side they squeezed the title and description
+   into a one-word-wide column. */
+@media (max-width: 743px) {
+  .detail-page { padding: 1rem; }
+  .header-card { margin-bottom: 1rem; }
+  .detail-layout, .detail-main, .detail-side { gap: 1rem; }
+  .header-top { flex-direction: column; gap: 0.75rem; }
+  .meta-row { justify-content: flex-start; }
+  .card-body { padding: 0.75rem 1rem 1rem; }
+  .breadcrumb, .header-text h1, .description { overflow-wrap: anywhere; }
 }
 </style>
 

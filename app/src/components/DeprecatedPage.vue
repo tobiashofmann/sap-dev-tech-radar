@@ -45,10 +45,10 @@ const deprecatedEntries = computed(() =>
           </thead>
           <tbody>
             <tr v-for="e in deprecatedEntries" :key="e.id" @click="emit('open-detail', e.id)">
-              <td><a href="#" @click.prevent="emit('open-detail', e.id)">{{ e.title }}</a></td>
-              <td>{{ e.quadrant }}</td>
-              <td><RingPill ring="DEPRECATED" /></td>
-              <td>{{ e.since }}</td>
+              <td class="col-title"><a href="#" @click.prevent="emit('open-detail', e.id)">{{ e.title }}</a></td>
+              <td class="col-quadrant">{{ e.quadrant }}</td>
+              <td class="col-ring"><RingPill ring="DEPRECATED" /></td>
+              <td class="col-since">{{ e.since }}</td>
             </tr>
           </tbody>
         </table>
@@ -76,6 +76,33 @@ h1 { font-size: 1.5rem; margin: 0 0 0.4rem; }
 }
 .deprecated-table td { padding: 0.5rem 0.4rem; border-bottom: 1px solid #f0f0f0; }
 .deprecated-table tr { cursor: pointer; }
+
+/* Smartphones: each row becomes a small card (title and ring on top,
+   quadrant and "since" below) instead of four columns wider than the
+   screen - nothing is left out. */
+@media (max-width: 743px) {
+  .deprecated-page { padding: 1rem; }
+  .card-body { padding: 0.25rem 1rem 0.5rem; }
+  .deprecated-table thead { display: none; }
+  .deprecated-table, .deprecated-table tbody { display: block; }
+  .deprecated-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title ring"
+      "quadrant since";
+    gap: 0.3rem 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .deprecated-table tbody tr:last-child { border-bottom: none; }
+  .deprecated-table td { padding: 0; border-bottom: none; }
+  .deprecated-table .col-title { grid-area: title; font-weight: 600; overflow-wrap: anywhere; }
+  .deprecated-table .col-ring { grid-area: ring; justify-self: end; }
+  .deprecated-table .col-quadrant { grid-area: quadrant; color: var(--sap-text-muted, #5b738b); font-size: 0.85rem; }
+  .deprecated-table .col-since { grid-area: since; justify-self: end; color: var(--sap-text-muted, #5b738b); font-size: 0.85rem; }
+  .deprecated-table .col-since::before { content: "Deprecated since "; }
+}
 </style>
 
 <docs>

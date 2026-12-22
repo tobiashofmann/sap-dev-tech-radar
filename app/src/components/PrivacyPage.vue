@@ -109,6 +109,11 @@ p { line-height: 1.6; margin: 0 0 0.75rem; }
 .muted { color: var(--sap-text-muted, #5b738b); font-size: 0.9rem; }
 ul { margin: 0 0 0.75rem; padding-left: 1.25rem; line-height: 1.6; }
 li { margin-bottom: 0.25rem; }
+
+@media (max-width: 743px) {
+  .privacy-page { padding: 1rem; }
+  .card-body { padding: 0.25rem 1rem 1rem; }
+}
 </style>
 
 <docs>
